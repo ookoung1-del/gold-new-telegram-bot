@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "0 */3 * * *"
   workflow_dispatch:
+    inputs:
+      force_send:
+        description: "ផ្ញើតារាងថ្ងៃនេះចូល Telegram ភ្លាមៗ"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
@@ -36,16 +42,13 @@ jobs:
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           FF_CALENDAR_URL: ${{ secrets.FF_CALENDAR_URL }}
           FF_COUNTRIES: "ALL"
-          FF_IMPACTS: "high,medium,low"
-          FF_SHOW_NUMBERS: "false"
+          FF_IMPACTS: "high,medium,low,holiday"
+          FF_SHOW_NUMBERS: "true"
           SEND_CALENDAR_TELEGRAM: "true"
-          FORCE_SEND_CALENDAR: "false"
+          FORCE_SEND_CALENDAR: ${{ github.event_name == 'workflow_dispatch' && inputs.force_send || 'false' }}
+          SEND_AFTER_HOUR_ICT: "0"
           SEND_RSS_NEWS: "false"
           WEBSITE_URL: "https://ookoung1-del.github.io/gold-new-telegram-bot/"
-          MAX_NEWS: "6"
-          MAX_PER_RUN: "2"
-          SEND_DELAY_SECONDS: "4"
-          MIN_INTERVAL_MINUTES: "60"
           DRY_RUN: "false"
         run: python gold_news_bot.py
 
@@ -59,7 +62,7 @@ jobs:
             fi
           done
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update gold news and Forex Factory calendar"
+            git commit -m "chore: update Forex Factory calendar"
             git push
           else
             echo "គ្មានការផ្លាស់ប្តូរឯកសារ JSON ទេ។"
