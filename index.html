@@ -3,493 +3,455 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ប្រតិទិន Forex Factory &amp; ព័ត៌មានមាស</title>
+  <title>Forex Factory Calendar — ភាសាខ្មែរ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #080c14;
-      --surface: #111827;
-      --surface-2: #172133;
-      --surface-3: #0d1422;
-      --border: #24324a;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --gold: #f5b942;
-      --gold-soft: rgba(245, 185, 66, 0.14);
-      --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.14);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.14);
-      --orange: #f97316;
-      --orange-soft: rgba(249, 115, 22, 0.15);
-      --yellow: #eab308;
-      --yellow-soft: rgba(234, 179, 8, 0.14);
-      --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.12);
+      --page-bg: #d9dde2;
+      --bar-top: #4b657e;
+      --bar-sub: #6c8094;
+      --bar-date: #e5e8ec;
+      --row-a: #ffffff;
+      --row-b: #f4f4ef;
+      --row-hover: #edf3f8;
+      --row-open: #e6eff6;
+      --border: #d0d3d8;
+      --text: #1f2328;
+      --muted: #606770;
+      --accent: #3d638a;
+      --high: #d93829;
+      --med: #e67e22;
+      --low: #e6c122;
+      --hol: #9aa0a6;
+      --up-green: #1e8f4e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: "Kantumruy Pro", "Noto Sans Khmer", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #182338 0%, var(--bg) 52%);
+      font-family: "Kantumruy Pro", "Noto Sans Khmer", Arial, sans-serif;
+      background: var(--page-bg);
       color: var(--text);
-      min-height: 100vh;
-      padding: 16px 12px 56px;
-      line-height: 1.6;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 12px 10px 40px;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #b8bec6;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
 
-    .hero {
-      background: linear-gradient(135deg, rgba(245,185,66,0.16) 0%, rgba(17,24,39,0.96) 65%);
-      border: 1px solid rgba(245,185,66,0.34);
-      border-radius: 18px;
-      padding: 20px;
-      margin-bottom: 14px;
-    }
-    .hero-top {
+    /* Forex Factory Top Bar */
+    .topbar {
+      background: var(--bar-top);
+      color: #fff;
+      padding: 9px 14px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .hero h1 { font-size: 1.38rem; color: var(--gold); font-weight: 700; margin-bottom: 4px; }
-    .hero p { color: var(--muted); font-size: 0.9rem; max-width: 720px; }
-    .live-pill {
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
+    .brand .sub { font-size: 0.76rem; color: #dce6ef; }
+    .top-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .clock-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 3px;
+      padding: 3px 9px;
       font-size: 0.8rem;
-      color: #fde68a;
-      background: var(--gold-soft);
-      border: 1px solid rgba(245,185,66,0.35);
-      padding: 5px 12px;
-      border-radius: 999px;
-      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .stat {
-      background: rgba(8,12,20,0.55);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-    .stat .label { font-size: 0.76rem; color: var(--muted); }
-    .stat .val { font-size: 1.2rem; font-weight: 700; margin-top: 2px; }
-    .stat.red .val { color: #fca5a5; }
-    .stat.orange .val { color: #fdba74; }
-    .stat.gold .val { color: var(--gold); }
-
-    .tabs { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .tab-btn {
-      flex: 1;
-      min-width: 210px;
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 11px 14px;
+    .nav-tab {
+      background: rgba(0, 0, 0, 0.18);
+      color: #e6edf4;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 3px;
+      padding: 4px 10px;
       font-family: inherit;
-      font-size: 0.94rem;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: var(--gold-soft);
-      border-color: var(--gold);
-      color: var(--gold);
+    .nav-tab.active {
+      background: #fff;
+      color: var(--bar-top);
+      border-color: #fff;
     }
 
-    .control-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      padding: 12px;
-      margin-bottom: 14px;
-      display: grid;
-      gap: 10px;
-    }
-    .filter-row {
+    /* Filter Toolbar */
+    .filterbar {
+      background: #f0f2f4;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 12px;
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      align-items: center;
     }
-    .row-label { font-size: 0.78rem; color: var(--muted); min-width: 68px; font-weight: 600; }
-    .chip {
-      background: var(--surface-3);
+    .fgroup { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .flabel { font-size: 0.75rem; color: var(--muted); font-weight: 700; margin-right: 2px; }
+    .fbtn {
+      background: #fff;
       color: var(--text);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 10px;
+      border: 1px solid #c3c8cf;
+      border-radius: 3px;
+      padding: 3px 9px;
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.77rem;
       cursor: pointer;
-      transition: 0.15s ease;
     }
-    .chip.active {
-      background: var(--gold-soft);
-      border-color: var(--gold);
-      color: var(--gold);
+    .fbtn:hover { background: #e8eef4; }
+    .fbtn.active {
+      background: var(--bar-top);
+      color: #fff;
+      border-color: var(--bar-top);
       font-weight: 600;
     }
-    .search-input {
-      background: var(--surface-3);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 7px 12px;
+    .search {
+      border: 1px solid #c3c8cf;
+      border-radius: 3px;
+      padding: 4px 8px;
       font-family: inherit;
-      font-size: 0.85rem;
-      flex: 1;
-      min-width: 200px;
+      font-size: 0.79rem;
+      min-width: 190px;
       outline: none;
     }
-    .search-input:focus { border-color: var(--gold); }
+    .search:focus { border-color: var(--accent); }
 
-    /* Forex Factory Expandable Table */
-    .ff-board {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .ff-head, .ff-row {
-      display: grid;
-      grid-template-columns: 82px 62px 58px 1fr 90px 90px 90px 104px 44px;
-      gap: 8px;
-      align-items: center;
-      padding: 11px 12px;
-    }
-    .ff-head {
-      background: #0b111d;
+    /* Date Banner */
+    .date-banner {
+      background: var(--bar-date);
       border-bottom: 1px solid var(--border);
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-weight: 700;
-    }
-    .ff-item { border-bottom: 1px solid var(--border); }
-    .ff-item:last-child { border-bottom: none; }
-    .ff-row {
-      cursor: pointer;
-      transition: background 0.15s ease;
-      font-size: 0.87rem;
-    }
-    .ff-row:hover { background: rgba(245,185,66,0.06); }
-    .ff-item.open .ff-row { background: rgba(245,185,66,0.09); }
-    .ff-time { color: #cbd5e1; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 0.83rem; }
-    .ff-time small { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; }
-    .ff-cur {
-      display: inline-block;
-      background: rgba(148,163,184,0.14);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 2px 7px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-align: center;
-    }
-    .ff-folder {
-      width: 28px;
-      height: 22px;
-      border-radius: 5px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.85rem;
-      border: 1px solid transparent;
-    }
-    .ff-folder.high { background: var(--red-soft); border-color: rgba(239,68,68,0.4); }
-    .ff-folder.medium { background: var(--orange-soft); border-color: rgba(249,115,22,0.4); }
-    .ff-folder.low { background: var(--yellow-soft); border-color: rgba(234,179,8,0.35); }
-    .ff-folder.holiday { background: rgba(148,163,184,0.14); border-color: var(--border); }
-    .ff-title strong { display: block; color: #fff; font-size: 0.9rem; line-height: 1.4; }
-    .ff-title span { display: block; color: var(--muted); font-size: 0.76rem; }
-    .ff-num { font-size: 0.82rem; color: #cbd5e1; text-align: center; font-variant-numeric: tabular-nums; }
-    .ff-num.actual { color: var(--gold); font-weight: 700; }
-    .mkt-badge {
-      font-size: 0.74rem;
-      font-weight: 600;
-      text-align: center;
-      padding: 3px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .mkt-badge.high { background: var(--red-soft); color: #fca5a5; }
-    .mkt-badge.medium { background: var(--orange-soft); color: #fdba74; }
-    .mkt-badge.low, .mkt-badge.holiday { background: rgba(148,163,184,0.12); color: var(--muted); }
-    .toggle-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--gold);
-      font-size: 0.85rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Expanded Details Panel (Forex Factory Style) */
-    .ff-details {
-      display: none;
-      background: var(--surface-3);
-      border-top: 1px dashed rgba(245,185,66,0.32);
-      padding: 16px;
-    }
-    .ff-item.open .ff-details { display: block; }
-    .details-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 14px;
-    }
-    .specs-table {
-      width: 100%;
-      border-collapse: collapse;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      font-size: 0.85rem;
-    }
-    .specs-table th, .specs-table td {
-      padding: 9px 11px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-      text-align: left;
-    }
-    .specs-table tr:last-child th, .specs-table tr:last-child td { border-bottom: none; }
-    .specs-table th {
-      width: 155px;
-      color: var(--gold);
-      font-weight: 600;
-      background: rgba(245,185,66,0.05);
-      font-size: 0.8rem;
-    }
-    .care-panel {
-      display: grid;
-      gap: 10px;
-      align-content: start;
-    }
-    .care-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.85rem;
-    }
-    .care-card.gold { border-left: 3px solid var(--gold); }
-    .care-card h4 { font-size: 0.8rem; color: var(--gold); margin-bottom: 5px; }
-    .mini-nums {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      text-align: center;
-    }
-    .mini-nums div {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 7px 6px;
-      font-size: 0.78rem;
-    }
-    .mini-nums strong { display: block; color: #fff; font-size: 0.92rem; margin-top: 2px; }
-
-    /* News Cards */
-    .grid { display: grid; gap: 12px; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      cursor: pointer;
-    }
-    .card:hover { border-color: rgba(245,185,66,0.5); }
-    .card-top {
+      padding: 6px 12px;
       display: flex;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
-    .pill {
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid transparent;
-    }
-    .pill.high { background: var(--red-soft); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
-    .pill.medium { background: var(--orange-soft); color: #fdba74; border-color: rgba(249,115,22,0.35); }
-    .pill.low { background: var(--yellow-soft); color: #fde047; border-color: rgba(234,179,8,0.35); }
-    .pill.up { background: var(--green-soft); color: #86efac; border-color: rgba(34,197,94,0.35); }
-    .pill.down { background: var(--red-soft); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
-    .pill.mixed { background: var(--blue-soft); color: #7dd3fc; border-color: rgba(56,189,248,0.32); }
-    .card-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 6px; }
-    .card-summary { font-size: 0.9rem; color: #dbeafe; margin-bottom: 10px; }
-    .card-foot { font-size: 0.79rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-
-    .empty {
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 14px;
-      padding: 28px 16px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    .disclaimer {
-      margin-top: 20px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      text-align: center;
-      padding: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    /* Modal for RSS News */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(4,7,13,0.84);
-      display: none;
       align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 999;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #2f3e4e;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--surface);
-      border: 1px solid rgba(245,185,66,0.42);
-      border-radius: 18px;
-      max-width: 680px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 20px;
+    .legend { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 0.74rem; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+    /* Folder Icon */
+    .folder {
+      display: inline-block;
+      width: 16px;
+      height: 12px;
+      border-radius: 1px 2px 2px 2px;
+      position: relative;
+      vertical-align: middle;
     }
-    .modal-close {
-      float: right;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+    .folder::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 0;
+      width: 7px;
+      height: 3px;
+      border-radius: 1px 1px 0 0;
+      background: inherit;
+    }
+    .folder.high { background: var(--high); }
+    .folder.medium { background: var(--med); }
+    .folder.low { background: var(--low); }
+    .folder.holiday { background: var(--hol); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table.ff { width: 100%; border-collapse: collapse; min-width: 730px; }
+    table.ff thead th {
+      background: var(--bar-sub);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 6px 8px;
+      text-align: left;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+    table.ff thead th.c { text-align: center; }
+    table.ff tbody tr.ev-row {
+      background: var(--row-a);
+      border-bottom: 1px solid var(--border);
       cursor: pointer;
+    }
+    table.ff tbody tr.ev-row.alt { background: var(--row-b); }
+    table.ff tbody tr.ev-row:hover { background: var(--row-hover); }
+    table.ff tbody tr.ev-row.open { background: var(--row-open); }
+    table.ff td { padding: 6px 8px; vertical-align: middle; font-size: 0.82rem; }
+    td.c { text-align: center; }
+    td.time { white-space: nowrap; font-variant-numeric: tabular-nums; color: #2f363d; font-size: 0.8rem; width: 96px; }
+    .next-arrow { color: var(--up-green); font-size: 0.78rem; margin-right: 3px; }
+    .day-sub { color: var(--muted); font-size: 0.71rem; display: block; }
+    td.cur { font-weight: 700; color: #262c34; width: 58px; text-align: center; }
+    td.imp { width: 52px; text-align: center; }
+    td.title-cell strong { display: block; font-weight: 600; color: #1c242c; font-size: 0.84rem; }
+    td.title-cell span { display: block; color: var(--muted); font-size: 0.73rem; }
+    td.detail-col { width: 50px; text-align: center; }
+    .detail-btn {
+      background: #f6e7c1;
+      border: 1px solid #c9af6d;
+      border-radius: 2px;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      color: #6b5218;
+    }
+    tr.ev-row.open .detail-btn {
+      background: var(--bar-top);
+      border-color: var(--bar-top);
+      color: #fff;
+    }
+    td.num { width: 78px; text-align: right; font-variant-numeric: tabular-nums; color: #394048; white-space: nowrap; }
+    td.num.actual { font-weight: 700; color: #1c242c; }
+    td.graph-col { width: 46px; text-align: center; }
+    .mini-graph { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+    .mini-graph i { display: inline-block; width: 3px; background: #4a89bd; }
+    .mini-graph i:nth-child(2) { background: #e67e22; }
+    .mini-graph i:nth-child(3) { background: #1e8f4e; }
+
+    /* Expanded Details Panel */
+    tr.detail-row { display: none; }
+    tr.detail-row.open { display: table-row; }
+    tr.detail-row td {
+      background: #eef1f5;
+      border-bottom: 2px solid #b5bcc6;
+      padding: 12px;
+    }
+    .detail-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+    .specs { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #c7cbd1; }
+    .specs th, .specs td { padding: 6px 9px; border-bottom: 1px solid #e1e4e8; font-size: 0.8rem; text-align: left; vertical-align: top; }
+    .specs tr:last-child th, .specs tr:last-child td { border-bottom: none; }
+    .specs th { width: 145px; background: #f4f6f8; color: #374a5d; font-weight: 700; }
+    .side-box { background: #fff; border: 1px solid #c7cbd1; padding: 10px 11px; display: grid; gap: 8px; align-content: start; font-size: 0.8rem; }
+    .side-box h4 { font-size: 0.78rem; color: var(--bar-top); border-bottom: 1px solid #e1e4e8; padding-bottom: 4px; }
+    .mini-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+    .mini-nums div { background: #f4f6f8; border: 1px solid #d5d9df; padding: 5px; font-size: 0.73rem; color: var(--muted); }
+    .mini-nums strong { display: block; color: #1f2328; font-size: 0.86rem; margin-top: 2px; }
+    .verify-link { color: var(--accent); font-size: 0.76rem; text-decoration: underline; font-weight: 600; }
+
+    tr.day-sep td {
+      background: #e1e6ec;
+      color: #2c3d4f;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-bottom: 1px solid #c5cbd4;
+    }
+
+    /* Bottom Sessions Bar (like Forex Factory screenshot) */
+    .sessions-box {
+      margin: 12px;
+      border: 1px solid #b8bec6;
+      background: #fff;
+    }
+    .sessions-head {
+      background: var(--bar-top);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sessions-head small { font-weight: 400; color: #dce6ef; font-size: 0.72rem; }
+    .sessions-track {
+      position: relative;
+      padding: 8px 10px 10px;
+      background: #f5f7f9;
+      display: grid;
+      gap: 5px;
+    }
+    .sess-row {
+      position: relative;
+      height: 18px;
+      background: #e3e7ec;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .sess-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+    .sess-bar.sydney { background: #64748b; }
+    .sess-bar.tokyo { background: #3b82a6; }
+    .sess-bar.london { background: #2c8a56; }
+    .sess-bar.ny { background: #d07022; }
+    .sess-now {
+      position: absolute;
+      top: 0;
+      bottom: 18px;
+      width: 2px;
+      background: #d93829;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .sess-hours {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .news-panel { padding: 14px; display: grid; gap: 10px; }
+    .news-item { border: 1px solid var(--border); background: #fff; padding: 11px 13px; }
+    .news-item h3 { font-size: 0.92rem; margin-bottom: 4px; }
+    .news-item p { font-size: 0.82rem; color: #394048; margin-bottom: 6px; }
+    .news-meta { font-size: 0.74rem; color: var(--muted); }
+
+    .empty { padding: 28px 14px; text-align: center; color: var(--muted); font-size: 0.86rem; }
+    .foot-note {
+      background: #f0f2f4;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
     }
     .hidden { display: none !important; }
 
     @media (max-width: 780px) {
-      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .ff-head { display: none; }
-      .ff-row {
-        grid-template-columns: 74px 52px 1fr 34px;
-        gap: 8px;
-        padding: 12px;
-      }
-      .ff-row .ff-num, .ff-row .mkt-badge { display: none; }
-      .ff-row .ff-folder-cell { display: none; }
-      .ff-title strong::before { content: attr(data-dot) " "; }
-      .details-grid { grid-template-columns: 1fr; }
-      .specs-table th { width: 122px; font-size: 0.76rem; }
-      .row-label { width: 100%; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .specs th { width: 115px; }
+      .search { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="hero">
-      <div class="hero-top">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
         <div>
-          <h1>📅 ប្រតិទិន Forex Factory &amp; ព័ត៌មានមាស (ខ្មែរ)</h1>
-          <p>ប្តូរថ្ងៃដោយស្វ័យប្រវត្តិតាមម៉ោងកម្ពុជា (ICT) — ចុចលើជួរព័ត៌មានណាមួយដើម្បីបើកផ្ទាំង <strong>Details</strong> មើលថាប៉ះពាល់ទីផ្សារ/មាស ឬអត់។</p>
+          <h1>📅 Forex Factory Calendar — ភាសាខ្មែរ</h1>
+          <div class="sub">ដូរថ្ងៃ Auto តាមម៉ោងកម្ពុជា (ICT) • ចុច 📁 ដើម្បីអាន Details ខ្មែរ</div>
         </div>
-        <div id="today-pill" class="live-pill">ថ្ងៃនេះ៖ --/--/----</div>
       </div>
-
-      <div class="stats">
-        <div class="stat gold"><div class="label">ព័ត៌មានថ្ងៃដែលជ្រើស</div><div id="st-total" class="val">0</div></div>
-        <div class="stat red"><div class="label">🔴 ប៉ះពាល់ខ្លាំង (High)</div><div id="st-high" class="val">0</div></div>
-        <div class="stat orange"><div class="label">🟠 ប៉ះពាល់មធ្យម (Med)</div><div id="st-med" class="val">0</div></div>
-        <div class="stat"><div class="label">រូបិយប័ណ្ណ USD</div><div id="st-usd" class="val">0</div></div>
+      <div class="top-right">
+        <span id="live-clock" class="clock-pill">--:-- ICT</span>
+        <button class="nav-tab active" data-tab="cal">Calendar</button>
+        <button class="nav-tab" data-tab="news">ព័ត៌មានមាស</button>
       </div>
     </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="calendar">📅 ប្រតិទិន Forex Factory (Details ខ្មែរ)</button>
-      <button class="tab-btn" data-tab="news">📰 ព័ត៌មានមាស &amp; វិភាគ</button>
-    </div>
+    <section id="panel-cal">
+      <div class="filterbar">
+        <div class="fgroup" id="day-filters"><span class="flabel">ថ្ងៃ៖</span></div>
+        <div class="fgroup">
+          <span class="flabel">Impact៖</span>
+          <button class="fbtn active" data-imp="all">ទាំងអស់</button>
+          <button class="fbtn" data-imp="important">🔴+🟠 សំខាន់</button>
+          <button class="fbtn" data-imp="high">🔴 High</button>
+          <input id="cal-search" class="search" type="search" placeholder="ស្វែងរក (USD, CPI, Rate...)" />
+        </div>
+      </div>
+      <div class="filterbar" style="padding-top:6px;padding-bottom:6px;">
+        <div class="fgroup" id="cur-filters"><span class="flabel">Currency៖</span></div>
+      </div>
 
-    <section id="panel-calendar">
-      <div class="control-panel">
-        <div class="filter-row" id="day-filters">
-          <span class="row-label">ថ្ងៃ៖</span>
-        </div>
-        <div class="filter-row">
-          <span class="row-label">កម្រិត៖</span>
-          <button class="chip active" data-imp="important">⭐ សំខាន់ (🔴+🟠)</button>
-          <button class="chip" data-imp="high">🔴 ខ្លាំង (High)</button>
-          <button class="chip" data-imp="all">ទាំងអស់</button>
-          <input id="cal-search" class="search-input" type="search" placeholder="ស្វែងរក (ឧ. Rate, CPI, Claims, USD)..." />
-        </div>
-        <div class="filter-row" id="cur-filters">
-          <span class="row-label">ប្រាក់៖</span>
+      <div class="date-banner">
+        <span id="banner-label">ថ្ងៃនេះ៖ --/--/----</span>
+        <div class="legend">
+          <span><i class="folder high"></i> High</span>
+          <span><i class="folder medium"></i> Medium</span>
+          <span><i class="folder low"></i> Low</span>
+          <span><i class="folder holiday"></i> Holiday</span>
         </div>
       </div>
 
-      <div class="ff-board">
-        <div class="ff-head">
-          <div>ម៉ោង (ICT)</div>
-          <div>ប្រាក់</div>
-          <div>កម្រិត</div>
-          <div>ព្រឹត្តិការណ៍ (ខ្មែរ / English)</div>
-          <div style="text-align:center;">Actual</div>
-          <div style="text-align:center;">Forecast</div>
-          <div style="text-align:center;">Previous</div>
-          <div style="text-align:center;">ប៉ះពាល់?</div>
-          <div style="text-align:center;">📁</div>
+      <div class="table-wrap">
+        <table class="ff">
+          <thead>
+            <tr>
+              <th>Time (ICT)</th>
+              <th class="c">Currency</th>
+              <th class="c">Impact</th>
+              <th>Event (ខ្មែរ / English)</th>
+              <th class="c">Detail</th>
+              <th style="text-align:right;">Actual</th>
+              <th style="text-align:right;">Forecast</th>
+              <th style="text-align:right;">Previous</th>
+              <th class="c">Graph</th>
+            </tr>
+          </thead>
+          <tbody id="cal-body">
+            <tr><td colspan="9" class="empty">កំពុងផ្ទុកប្រតិទិន Forex Factory...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sessions-box">
+        <div class="sessions-head">
+          <span>Sessions (ម៉ោងកម្ពុជា ICT)</span>
+          <small id="active-session-label">កំពុងពិនិត្យ Session...</small>
         </div>
-        <div id="cal-list">
-          <div class="empty">កំពុងផ្ទុកប្រតិទិន Forex Factory...</div>
+        <div class="sessions-track" id="sessions-track">
+          <div id="sess-now" class="sess-now" style="left:0%;"></div>
+          <div class="sess-row">
+            <div class="sess-bar sydney" style="left:16.67%;width:37.5%;">Sydney (04:00–13:00)</div>
+          </div>
+          <div class="sess-row">
+            <div class="sess-bar tokyo" style="left:29.17%;width:37.5%;">Tokyo (07:00–16:00)</div>
+          </div>
+          <div class="sess-row">
+            <div class="sess-bar london" style="left:62.5%;width:37.5%;">London (15:00–00:00)</div>
+          </div>
+          <div class="sess-row">
+            <div class="sess-bar ny" style="left:83.33%;width:16.67%;">NY (20:00→</div>
+            <div class="sess-bar ny" style="left:0%;width:20.83%;">→05:00)</div>
+          </div>
+          <div class="sess-hours">
+            <span>12am</span><span>3am</span><span>6am</span><span>9am</span><span>12pm</span><span>3pm</span><span>6pm</span><span>9pm</span><span>12am</span>
+          </div>
         </div>
       </div>
     </section>
 
     <section id="panel-news" class="hidden">
-      <div id="news-list" class="grid">
+      <div id="news-list" class="news-panel">
         <div class="empty">កំពុងផ្ទុកព័ត៌មាន...</div>
       </div>
     </section>
 
-    <div class="disclaimer">
-      សម្គាល់៖ ការបកប្រែ និងពន្យល់បែប Forex Factory ធ្វើឡើងសម្រាប់ជួយអ្នកជួញដូរយល់ព័ត៌មានជាភាសាខ្មែរប៉ុណ្ណោះ — មិនមែនជាការធានាទិសដៅតម្លៃ 100% ទេ។ (តួលេខ Actual ពេលខ្លះមិនមានក្នុង Feed ឥតគិតថ្លៃរបស់ Forex Factory)
-    </div>
-  </div>
-
-  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal">
-      <button id="modal-close" class="modal-close" aria-label="បិទ">✕</button>
-      <div id="modal-body"></div>
+    <div class="foot-note">
+      សម្គាល់៖ តួលេខ Forecast &amp; Previous ទាញផ្ទាល់ពី Forex Factory Feed (<code>nfs.faireconomy.media</code>) — បើ Actual បង្ហាញ <code>-</code> សូមចុច Link ផ្ទៀងផ្ទាត់ផ្ទាល់ក្នុងផ្ទាំង Detail។ ម៉ោង Sessions ជាម៉ោងប្រហាក់ប្រហែល (រដូវរងា/ខែធ្នូ)។
     </div>
   </div>
 
   <script>
     let allCalendar = [];
     let allNews = [];
+    let todayKey = "";
+    let tomorrowKey = "";
     let selectedDay = "";
-    let selectedImpact = "important";
+    let selectedImp = "all";
     let selectedCur = "ALL";
-    let calQuery = "";
-    const expandedIds = new Set();
+    let query = "";
+    const openIds = new Set();
 
-    function escapeHtml(str) {
-      return String(str || "")
+    function esc(s) {
+      return String(s || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -497,12 +459,12 @@
         .replace(/'/g, "&#39;");
     }
 
-    function safeUrl(url) {
-      const u = String(url || "").trim();
-      return /^https?:\/\//i.test(u) ? u : "";
+    function safeUrl(u) {
+      const s = String(u || "").trim();
+      return /^https?:\/\//i.test(s) ? s : "";
     }
 
-    function getCambodiaTodayKey() {
+    function cambodiaDateKey() {
       return new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Phnom_Penh",
         year: "numeric",
@@ -511,212 +473,204 @@
       }).format(new Date());
     }
 
-    function addDaysToKey(key, days) {
+    function addDays(key, n) {
       const [y, m, d] = key.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d + days));
-      return dt.toISOString().slice(0, 10);
+      return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
     }
 
-    function formatShortDay(key) {
+    function fmtShortDay(key) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return key || "-";
       const [, m, d] = key.split("-");
       return `${d}/${m}`;
     }
 
-    function formatFullDay(key) {
+    function fmtFullDay(key) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return key || "-";
       const [y, m, d] = key.split("-");
       return `${d}/${m}/${y}`;
     }
 
+    function updateClockAndSessions() {
+      const now = new Date();
+      const txt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Phnom_Penh",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      }).format(now).toLowerCase().replace(/\s/g, "");
+      document.getElementById("live-clock").textContent = `${txt} ICT`;
+
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Phnom_Penh",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(now);
+      const hr = Number(parts.find(p => p.type === "hour")?.value || 0) % 24;
+      const mn = Number(parts.find(p => p.type === "minute")?.value || 0);
+      const dec = hr + mn / 60;
+
+      const marker = document.getElementById("sess-now");
+      if (marker) {
+        marker.style.left = `calc(10px + (100% - 20px) * ${Math.min(1, Math.max(0, dec / 24))})`;
+      }
+
+      const active = [];
+      if (dec >= 4 && dec < 13) active.push("Sydney");
+      if (dec >= 7 && dec < 16) active.push("Tokyo");
+      if (dec >= 15 && dec < 24) active.push("London");
+      if (dec >= 20 || dec < 5) active.push("New York");
+      document.getElementById("active-session-label").textContent =
+        active.length ? `កំពុងបើក៖ ${active.join(" + ")}` : "ទីផ្សារស្ងាត់";
+
+      // ឆ្លងចូលថ្ងៃថ្មីភ្លាម ដូរថ្ងៃ Auto
+      const currentKey = cambodiaDateKey();
+      if (todayKey && currentKey !== todayKey) {
+        const wasOnToday = selectedDay === todayKey;
+        todayKey = currentKey;
+        tomorrowKey = addDays(todayKey, 1);
+        if (wasOnToday) selectedDay = todayKey;
+        buildDayButtons();
+        renderCalendar();
+      }
+    }
+
+    todayKey = cambodiaDateKey();
+    tomorrowKey = addDays(todayKey, 1);
+    updateClockAndSessions();
+    setInterval(updateClockAndSessions, 30000);
+
     function inferDateKey(ev) {
       if (ev.date_key && /^\d{4}-\d{2}-\d{2}$/.test(ev.date_key)) return ev.date_key;
       const m = String(ev.time_ict || "").match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-      return "";
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
     }
-
-    function impactDot(level) {
-      if (level === "high") return "🔴";
-      if (level === "medium") return "🟠";
-      if (level === "holiday") return "⚪";
-      return "🟡";
-    }
-
-    function impactShortLabel(level) {
-      if (level === "high") return "ប៉ះពាល់ខ្លាំង";
-      if (level === "medium") return "ប៉ះពាល់មធ្យម";
-      if (level === "holiday") return "ថ្ងៃឈប់";
-      return "ប៉ះពាល់តិច";
-    }
-
-    const todayKey = getCambodiaTodayKey();
-    const tomorrowKey = addDaysToKey(todayKey, 1);
-    document.getElementById("today-pill").textContent = "ថ្ងៃនេះ៖ " + formatFullDay(todayKey);
 
     function buildDayButtons() {
-      const wrap = document.getElementById("day-filters");
-      const uniqueDays = [...new Set(allCalendar.map(e => e.date_key).filter(Boolean))].sort();
-      const buttons = [
-        { key: todayKey, label: `ថ្ងៃនេះ (${formatShortDay(todayKey)})` },
-        { key: tomorrowKey, label: `ថ្ងៃស្អែក (${formatShortDay(tomorrowKey)})` },
-        ...uniqueDays
-          .filter(k => k !== todayKey && k !== tomorrowKey)
-          .slice(0, 5)
-          .map(k => ({ key: k, label: formatShortDay(k) })),
-        { key: "WEEK", label: "សប្តាហ៍នេះ" }
-      ];
-
+      const days = [...new Set(allCalendar.map(e => e.date_key).filter(Boolean))].sort();
       if (!selectedDay) selectedDay = todayKey;
 
-      wrap.innerHTML = `<span class="row-label">ថ្ងៃ៖</span>` + buttons.map(b =>
-        `<button class="chip ${selectedDay === b.key ? "active" : ""}" data-day="${escapeHtml(b.key)}">${escapeHtml(b.label)}</button>`
-      ).join("");
+      const btns = [
+        { k: todayKey, label: `ថ្ងៃនេះ (${fmtShortDay(todayKey)})` },
+        { k: tomorrowKey, label: `ថ្ងៃស្អែក (${fmtShortDay(tomorrowKey)})` },
+        ...days.filter(d => d !== todayKey && d !== tomorrowKey).slice(0, 5).map(d => ({ k: d, label: fmtShortDay(d) })),
+        { k: "WEEK", label: "សប្តាហ៍នេះ" }
+      ];
+      document.getElementById("day-filters").innerHTML =
+        `<span class="flabel">ថ្ងៃ៖</span>` +
+        btns.map(b => `<button class="fbtn ${selectedDay === b.k ? "active" : ""}" data-day="${esc(b.k)}">${esc(b.label)}</button>`).join("");
     }
 
     function buildCurrencyButtons() {
-      const wrap = document.getElementById("cur-filters");
-      const curs = [...new Set(allCalendar.map(e => e.country).filter(Boolean))].sort();
-      const list = ["ALL", ...curs];
-      wrap.innerHTML = `<span class="row-label">ប្រាក់៖</span>` + list.map(c =>
-        `<button class="chip ${selectedCur === c ? "active" : ""}" data-cur="${escapeHtml(c)}">${c === "ALL" ? "ទាំងអស់" : escapeHtml(c)}</button>`
-      ).join("");
+      const curs = ["ALL", ...[...new Set(allCalendar.map(e => e.country).filter(Boolean))].sort()];
+      document.getElementById("cur-filters").innerHTML =
+        `<span class="flabel">Currency៖</span>` +
+        curs.map(c => `<button class="fbtn ${selectedCur === c ? "active" : ""}" data-cur="${esc(c)}">${c === "ALL" ? "ទាំងអស់" : esc(c)}</button>`).join("");
     }
 
-    function getFilteredCalendar() {
-      const q = calQuery.trim().toLowerCase();
-      return allCalendar.filter(ev => {
+    function findNextUpcomingId(items) {
+      const nowMs = Date.now();
+      for (const ev of items) {
+        if (typeof ev.epoch_ms === "number" && ev.epoch_ms >= nowMs - 60000) {
+          return ev.id;
+        }
+      }
+      return "";
+    }
+
+    function renderCalendar() {
+      const q = query.trim().toLowerCase();
+      const filtered = allCalendar.filter(ev => {
         if (selectedDay !== "WEEK" && ev.date_key !== selectedDay) return false;
-        if (selectedImpact === "important" && !["high", "medium"].includes(ev.impact)) return false;
-        if (selectedImpact === "high" && ev.impact !== "high") return false;
+        if (selectedImp === "important" && !["high", "medium"].includes(ev.impact)) return false;
+        if (selectedImp === "high" && ev.impact !== "high") return false;
         if (selectedCur !== "ALL" && ev.country !== selectedCur) return false;
         if (q) {
-          const hay = [
-            ev.title, ev.title_kh, ev.country, ev.measures_kh,
-            ev.why_traders_care_kh, ev.source_kh
-          ].join(" ").toLowerCase();
+          const hay = [ev.title, ev.title_kh, ev.country, ev.measures_kh, ev.why_traders_care_kh].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
-    }
 
-    function renderCalendar() {
-      const dayPool = selectedDay === "WEEK"
-        ? allCalendar
-        : allCalendar.filter(ev => ev.date_key === selectedDay);
+      document.getElementById("banner-label").textContent =
+        selectedDay === "WEEK"
+          ? `សប្តាហ៍នេះ (${filtered.length} ព្រឹត្តិការណ៍)`
+          : `${selectedDay === todayKey ? "ថ្ងៃនេះ" : selectedDay === tomorrowKey ? "ថ្ងៃស្អែក" : "ថ្ងៃ"}៖ ${fmtFullDay(selectedDay)} (${filtered.length} ព្រឹត្តិការណ៍)`;
 
-      document.getElementById("st-total").textContent = dayPool.length;
-      document.getElementById("st-high").textContent = dayPool.filter(e => e.impact === "high").length;
-      document.getElementById("st-med").textContent = dayPool.filter(e => e.impact === "medium").length;
-      document.getElementById("st-usd").textContent = dayPool.filter(e => e.country === "USD").length;
-
-      const items = getFilteredCalendar();
-      const listBox = document.getElementById("cal-list");
-
+      const tbody = document.getElementById("cal-body");
       if (!allCalendar.length) {
-        listBox.innerHTML = `<div class="empty">មិនទាន់មានទិន្នន័យប្រតិទិននៅឡើយទេ។ សូមរត់ <strong>Run workflow</strong> លើ GitHub Actions ដើម្បីទាញ <code>calendar.json</code>។</div>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">មិនទាន់មានទិន្នន័យ <code>calendar.json</code> ទេ។ សូមចូល GitHub Actions → <strong>Run workflow</strong>។</td></tr>`;
+        return;
+      }
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">គ្មានព្រឹត្តិការណ៍ត្រូវនឹងតម្រងនេះទេ។ <button id="btn-week" class="fbtn active" style="margin-left:6px;">មើលសប្តាហ៍នេះទាំងអស់</button></td></tr>`;
+        const btn = document.getElementById("btn-week");
+        if (btn) btn.onclick = () => { selectedDay = "WEEK"; selectedImp = "all"; selectedCur = "ALL"; buildDayButtons(); buildCurrencyButtons(); document.querySelectorAll("[data-imp]").forEach(b => b.classList.toggle("active", b.dataset.imp === "all")); renderCalendar(); };
         return;
       }
 
-      if (!items.length) {
-        listBox.innerHTML = `
-          <div class="empty">
-            គ្មានព្រឹត្តិការណ៍ត្រូវនឹងតម្រងថ្ងៃ/កម្រិតនេះទេ។<br />
-            <button id="show-week-btn" class="chip active" style="margin-top:10px;">មើលព័ត៌មានសំខាន់សប្តាហ៍នេះទាំងអស់</button>
-          </div>
-        `;
-        const btn = document.getElementById("show-week-btn");
-        if (btn) {
-          btn.addEventListener("click", () => {
-            selectedDay = "WEEK";
-            selectedImpact = "important";
-            document.querySelectorAll("[data-imp]").forEach(b => b.classList.toggle("active", b.dataset.imp === "important"));
-            buildDayButtons();
-            renderCalendar();
-          });
+      const nextId = findNextUpcomingId(filtered);
+      let lastDay = "";
+      let htmlRows = "";
+
+      filtered.forEach((ev, idx) => {
+        if (selectedDay === "WEEK" && ev.date_key && ev.date_key !== lastDay) {
+          lastDay = ev.date_key;
+          htmlRows += `<tr class="day-sep"><td colspan="9">📅 ${esc(fmtFullDay(ev.date_key))}</td></tr>`;
         }
-        return;
-      }
-
-      listBox.innerHTML = items.map(ev => {
-        const isOpen = expandedIds.has(ev.id);
-        const dot = impactDot(ev.impact);
-        const shortTime = ev.time_short || (String(ev.time_ict || "").split("•")[1] || "").replace("ICT", "").trim() || "-";
+        const isOpen = openIds.has(ev.id);
+        const arrow = ev.id === nextId ? `<span class="next-arrow">▶</span>` : "";
+        const alt = idx % 2 === 1 ? "alt" : "";
         const titleKh = ev.title_kh || ev.title;
-        return `
-          <div class="ff-item ${isOpen ? "open" : ""}" data-ev-id="${escapeHtml(ev.id)}">
-            <div class="ff-row">
-              <div class="ff-time">${escapeHtml(shortTime)}<small>${escapeHtml(ev.day_label || formatShortDay(ev.date_key))}</small></div>
-              <div><span class="ff-cur">${escapeHtml(ev.country || "-")}</span></div>
-              <div class="ff-folder-cell"><span class="ff-folder ${escapeHtml(ev.impact)}">${dot}</span></div>
-              <div class="ff-title">
-                <strong data-dot="${dot}">${escapeHtml(titleKh)}</strong>
-                <span>${escapeHtml(ev.title)}</span>
-              </div>
-              <div class="ff-num actual">${escapeHtml(ev.actual || "-")}</div>
-              <div class="ff-num">${escapeHtml(ev.forecast || "-")}</div>
-              <div class="ff-num">${escapeHtml(ev.previous || "-")}</div>
-              <div><span class="mkt-badge ${escapeHtml(ev.impact)}">${escapeHtml(impactShortLabel(ev.impact))}</span></div>
-              <div style="text-align:center;"><span class="toggle-btn">${isOpen ? "▲" : "▼"}</span></div>
-            </div>
-            <div class="ff-details">
-              <div class="details-grid">
-                <table class="specs-table">
-                  <tr>
-                    <th>ប៉ះពាល់ទីផ្សារ?</th>
-                    <td><strong>${dot} ${escapeHtml(ev.market_impact_kh || impactShortLabel(ev.impact))}</strong></td>
-                  </tr>
-                  <tr>
-                    <th>ផលលើមាស (XAU/USD)</th>
-                    <td>${escapeHtml(ev.gold_effect_kh || "តាមដានកម្លាំង USD (DXY) បន្ថែម")}</td>
-                  </tr>
-                  <tr>
-                    <th>ប្រភព (Source)</th>
-                    <td>${escapeHtml(ev.source_kh || ev.country || "-")}</td>
-                  </tr>
-                  <tr>
-                    <th>វាស់អ្វី (Measures)</th>
-                    <td>${escapeHtml(ev.measures_kh || ev.what_it_measures_kh || "-")}</td>
-                  </tr>
-                  <tr>
-                    <th>ផលប៉ះពាល់ទូទៅ</th>
-                    <td>${escapeHtml(ev.usual_effect_kh || ev.if_higher_kh || "-")}</td>
-                  </tr>
-                  <tr>
-                    <th>ភាពញឹកញាប់</th>
-                    <td>${escapeHtml(ev.frequency_kh || "តាមកាលវិភាគផ្លូវការ")}</td>
-                  </tr>
-                  <tr>
-                    <th>អត្រាការប្រាក់</th>
-                    <td>${escapeHtml(ev.rate_link_kh || "-")}</td>
-                  </tr>
-                </table>
+        const shortTime = ev.time_short || "-";
+        const folderCls = ["high", "medium", "low", "holiday"].includes(ev.impact) ? ev.impact : "low";
 
-                <div class="care-panel">
-                  <div class="care-card">
-                    <h4>📊 តួលេខ (Forex Factory)</h4>
-                    <div class="mini-nums">
-                      <div>Actual<strong style="color:var(--gold);">${escapeHtml(ev.actual || "-")}</strong></div>
-                      <div>Forecast<strong>${escapeHtml(ev.forecast || "-")}</strong></div>
-                      <div>Previous<strong>${escapeHtml(ev.previous || "-")}</strong></div>
-                    </div>
+        htmlRows += `
+          <tr class="ev-row ${alt} ${isOpen ? "open" : ""}" data-ev-id="${esc(ev.id)}">
+            <td class="time">${arrow}${esc(shortTime)}${selectedDay === "WEEK" ? `<span class="day-sub">${esc(fmtShortDay(ev.date_key))}</span>` : ""}</td>
+            <td class="cur">${esc(ev.country || "-")}</td>
+            <td class="imp"><span class="folder ${folderCls}"></span></td>
+            <td class="title-cell">
+              <strong>${esc(titleKh)}</strong>
+              ${titleKh !== ev.title ? `<span>${esc(ev.title)}</span>` : ""}
+            </td>
+            <td class="detail-col"><button class="detail-btn" type="button">${isOpen ? "▲" : "📁"}</button></td>
+            <td class="num actual">${esc(ev.actual || "-")}</td>
+            <td class="num">${esc(ev.forecast || "-")}</td>
+            <td class="num">${esc(ev.previous || "-")}</td>
+            <td class="graph-col"><span class="mini-graph" title="មើលប្រវត្តិលើ Forex Factory"><i style="height:6px"></i><i style="height:11px"></i><i style="height:8px"></i></span></td>
+          </tr>
+          <tr class="detail-row ${isOpen ? "open" : ""}" data-detail-id="${esc(ev.id)}">
+            <td colspan="9">
+              <div class="detail-grid">
+                <table class="specs">
+                  <tr><th>ប៉ះពាល់ទីផ្សារ?</th><td><strong>${esc(ev.market_impact_kh || "-")}</strong></td></tr>
+                  <tr><th>ផលលើមាស (XAU/USD)</th><td>${esc(ev.gold_effect_kh || "-")}</td></tr>
+                  <tr><th>ប្រភព (Source)</th><td>${esc(ev.source_kh || ev.country || "-")}</td></tr>
+                  <tr><th>វាស់អ្វី (Measures)</th><td>${esc(ev.measures_kh || "-")}</td></tr>
+                  <tr><th>Usual Effect</th><td>${esc(ev.usual_effect_kh || "-")}</td></tr>
+                  <tr><th>ភាពញឹកញាប់</th><td>${esc(ev.frequency_kh || "-")}</td></tr>
+                  <tr><th>អត្រាការប្រាក់</th><td>${esc(ev.rate_link_kh || "-")}</td></tr>
+                </table>
+                <div class="side-box">
+                  <h4>📊 តួលេខ (Forex Factory)</h4>
+                  <div class="mini-nums">
+                    <div>Actual<strong>${esc(ev.actual || "-")}</strong></div>
+                    <div>Forecast<strong>${esc(ev.forecast || "-")}</strong></div>
+                    <div>Previous<strong>${esc(ev.previous || "-")}</strong></div>
                   </div>
-                  <div class="care-card gold">
-                    <h4>💡 ហេតុអ្វី Trader ត្រូវតាមដាន (Why Traders Care)</h4>
-                    <p>${escapeHtml(ev.why_traders_care_kh || "ជួយវាយតម្លៃកម្លាំងសេដ្ឋកិច្ច និងទិសដៅរូបិយប័ណ្ណ។")}</p>
-                  </div>
-                  <div class="care-card">
-                    <h4>🕒 ម៉ោងកម្ពុជា</h4>
-                    <p>${escapeHtml(ev.time_ict || "-")}</p>
-                    <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-size:0.8rem;display:inline-block;margin-top:6px;">ផ្ទៀងផ្ទាត់តួលេខ Actual ផ្ទាល់លើ ForexFactory.com →</a>
-                  </div>
+                  <h4>💡 ហេតុអ្វី Trader ត្រូវតាមដាន</h4>
+                  <div>${esc(ev.why_traders_care_kh || "-")}</div>
+                  <div style="color:var(--muted);font-size:0.75rem;">🕒 ${esc(ev.time_ict || "-")}</div>
+                  <a class="verify-link" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">ផ្ទៀងផ្ទាត់ Actual &amp; Graph ផ្ទាល់លើ ForexFactory.com →</a>
                 </div>
               </div>
-            </div>
-          </div>
+            </td>
+          </tr>
         `;
-      }).join("");
+      });
+
+      tbody.innerHTML = htmlRows;
     }
 
     function renderNews() {
@@ -725,113 +679,75 @@
         box.innerHTML = `<div class="empty">មិនទាន់មានអត្ថបទព័ត៌មាន RSS នៅឡើយទេ។</div>`;
         return;
       }
-      box.innerHTML = allNews.map((it, idx) => {
-        const level = ["high", "medium", "low"].includes(it.ff_impact_level) ? it.ff_impact_level : (it.tier === "big" ? "high" : "low");
-        const bias = ["up", "down", "mixed"].includes(it.gold_bias) ? it.gold_bias : "mixed";
-        const biasTxt = bias === "up" ? "📈 មាសអាចឡើង" : bias === "down" ? "📉 មាសអាចធ្លាក់" : "⚖️ ប្រែប្រួលទាំងសងខាង";
+      box.innerHTML = allNews.map(it => {
+        const src = safeUrl(it.link);
         return `
-          <article class="card" data-news-idx="${idx}">
-            <div class="card-top">
-              <span class="pill ${level}">${impactDot(level)} ${escapeHtml(impactShortLabel(level))}</span>
-              <span class="pill ${bias}">${biasTxt}</span>
+          <div class="news-item">
+            <h3>${esc(it.title_kh || it.topic || "ព័ត៌មានមាស")}</h3>
+            <p>${esc(it.summary_kh || "")}</p>
+            <div class="news-meta">
+              🕒 ${esc(it.time_ict || "")} • ${esc(it.source || "")}
+              ${src ? ` • <a class="verify-link" href="${esc(src)}" target="_blank" rel="noopener noreferrer">អានប្រភពដើម →</a>` : ""}
             </div>
-            <div class="card-title">${escapeHtml(it.title_kh || it.topic || "ព័ត៌មានមាស")}</div>
-            <div class="card-summary">${escapeHtml(it.summary_kh || "")}</div>
-            <div class="card-foot">
-              <span>🕒 ${escapeHtml(it.time_ict || "")} • ${escapeHtml(it.source || "")}</span>
-              <span style="color:var(--gold);font-weight:600;">អានបន្ថែម →</span>
-            </div>
-          </article>
+          </div>
         `;
       }).join("");
     }
 
-    function openNewsModal(item) {
-      const src = safeUrl(item.link);
-      document.getElementById("modal-body").innerHTML = `
-        <h2 style="margin-bottom:10px;padding-right:38px;">${escapeHtml(item.title_kh || item.topic || "ព័ត៌មាន")}</h2>
-        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">🕒 ${escapeHtml(item.time_ict || "")} • ${escapeHtml(item.source || "")}</p>
-        <p style="margin-bottom:12px;">${escapeHtml(item.summary_kh || "")}</p>
-        <div class="care-card gold" style="margin-bottom:10px;">
-          <h4>🪙 មាស (XAU/USD)</h4>
-          <p>${escapeHtml(item.gold_reason_kh || item.impact_note || "-")}</p>
-        </div>
-        <div class="care-card" style="margin-bottom:10px;">
-          <h4>🏦 អត្រាការប្រាក់</h4>
-          <p>${escapeHtml(item.rate_outlook_kh || "-")}</p>
-        </div>
-        ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer" style="color:var(--muted);font-size:0.82rem;">មើលប្រភពដើម →</a>` : ""}
-      `;
-      document.getElementById("modal-backdrop").classList.add("open");
-    }
-
-    // Event Delegation
     document.getElementById("day-filters").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-day]");
-      if (!btn) return;
-      selectedDay = btn.dataset.day;
+      const b = e.target.closest("[data-day]");
+      if (!b) return;
+      selectedDay = b.dataset.day;
       buildDayButtons();
       renderCalendar();
     });
 
     document.getElementById("cur-filters").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-cur]");
-      if (!btn) return;
-      selectedCur = btn.dataset.cur;
+      const b = e.target.closest("[data-cur]");
+      if (!b) return;
+      selectedCur = b.dataset.cur;
       buildCurrencyButtons();
       renderCalendar();
     });
 
-    document.querySelectorAll("[data-imp]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        selectedImpact = btn.dataset.imp;
-        document.querySelectorAll("[data-imp]").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll("[data-imp]").forEach(b => {
+      b.addEventListener("click", () => {
+        selectedImp = b.dataset.imp;
+        document.querySelectorAll("[data-imp]").forEach(x => x.classList.toggle("active", x === b));
         renderCalendar();
       });
     });
 
     document.getElementById("cal-search").addEventListener("input", (e) => {
-      calQuery = e.target.value || "";
+      query = e.target.value || "";
       renderCalendar();
     });
 
-    document.getElementById("cal-list").addEventListener("click", (e) => {
-      if (e.target.closest("a")) return;
-      const row = e.target.closest(".ff-row");
+    document.getElementById("cal-body").addEventListener("click", (e) => {
+      const row = e.target.closest("tr.ev-row");
       if (!row) return;
-      const item = row.closest(".ff-item");
-      const id = item.dataset.evId;
-      if (expandedIds.has(id)) {
-        expandedIds.delete(id);
-        item.classList.remove("open");
-        item.querySelector(".toggle-btn").textContent = "▼";
+      const id = row.dataset.evId;
+      const detail = document.querySelector(`tr.detail-row[data-detail-id="${CSS.escape(id)}"]`);
+      const btn = row.querySelector(".detail-btn");
+      if (openIds.has(id)) {
+        openIds.delete(id);
+        row.classList.remove("open");
+        if (detail) detail.classList.remove("open");
+        if (btn) btn.textContent = "📁";
       } else {
-        expandedIds.add(id);
-        item.classList.add("open");
-        item.querySelector(".toggle-btn").textContent = "▲";
+        openIds.add(id);
+        row.classList.add("open");
+        if (detail) detail.classList.add("open");
+        if (btn) btn.textContent = "▲";
       }
     });
 
-    document.getElementById("news-list").addEventListener("click", (e) => {
-      const card = e.target.closest("[data-news-idx]");
-      if (!card) return;
-      const item = allNews[Number(card.dataset.newsIdx)];
-      if (item) openNewsModal(item);
-    });
-
-    document.getElementById("modal-close").addEventListener("click", () => {
-      document.getElementById("modal-backdrop").classList.remove("open");
-    });
-    document.getElementById("modal-backdrop").addEventListener("click", (e) => {
-      if (e.target.id === "modal-backdrop") document.getElementById("modal-backdrop").classList.remove("open");
-    });
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    document.querySelectorAll(".nav-tab").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
-        const tab = btn.dataset.tab;
-        document.getElementById("panel-calendar").classList.toggle("hidden", tab !== "calendar");
-        document.getElementById("panel-news").classList.toggle("hidden", tab !== "news");
+        document.querySelectorAll(".nav-tab").forEach(x => x.classList.toggle("active", x === btn));
+        const t = btn.dataset.tab;
+        document.getElementById("panel-cal").classList.toggle("hidden", t !== "cal");
+        document.getElementById("panel-news").classList.toggle("hidden", t !== "news");
       });
     });
 
@@ -845,17 +761,10 @@
         date_key: inferDateKey(ev)
       }));
       allNews = Array.isArray(newsData) ? newsData : [];
-
       buildDayButtons();
       buildCurrencyButtons();
       renderCalendar();
       renderNews();
-
-      const targetId = new URLSearchParams(window.location.search).get("id");
-      if (targetId) {
-        const hit = allNews.find(x => String(x.id) === targetId);
-        if (hit) openNewsModal(hit);
-      }
     });
   </script>
 </body>
