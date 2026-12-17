@@ -1,5 +1,57 @@
 [
   {
+    "id": "948b8cc640",
+    "tier": "big",
+    "ff_impact_level": "high",
+    "badge": "🔴 ប៉ះពាល់ខ្លាំង (High)",
+    "topic": "ធនាគារកណ្តាលអាមេរិក (Fed / FOMC)",
+    "title_kh": "ធនាគារកណ្តាលអាមេរិក (Fed / FOMC)",
+    "summary_kh": "ព័ត៌មានថ្មីទាក់ទងនឹងទីផ្សារមាស និងដុល្លារអាមេរិក។ ប្រព័ន្ធបកប្រែ AI កំពុងមមាញឹកបណ្តោះអាសន្ន — សូមតាមដានព័ត៌មានលម្អិត និងប្រតិកម្មតម្លៃមាស/USD ពេលទីផ្សារមានចលនា។",
+    "gold_bias": "mixed",
+    "gold_reason_kh": "អាចមានការប្រែប្រួលទាំងសងខាងលើ XAU/USD — សូមតាមដានកម្លាំង USD (DXY) និងទិន្នផលសញ្ញាប័ណ្ណអាមេរិកបន្ថែម។",
+    "usd_impact_kh": "អាចប៉ះពាល់ដល់កម្លាំង USD (DXY) និងគូរូបិយប័ណ្ណសំខាន់ៗដូចជា EUR/USD និង GBP/USD។",
+    "rate_outlook_kh": "ព័ត៌មាននេះមិនទាន់បង្ហាញការផ្លាស់ប្តូរអត្រាការប្រាក់ផ្ទាល់ទេ — សូមតាមដានសេចក្តីថ្លែងការណ៍ Fed, CPI និង NFP បន្ថែម។",
+    "affected_assets": [
+      "XAU/USD (មាស)",
+      "USD / DXY"
+    ],
+    "key_points_kh": [
+      "ព័ត៌មាននេះស្ថិតក្នុងការតាមដានសម្រាប់ទីផ្សារមាស និង USD",
+      "ពិនិត្យតួលេខជាក់ស្តែង (Actual) ធៀបនឹងព្យាករណ៍ (Forecast) ប្រសិនបើជាទិន្នន័យសេដ្ឋកិច្ច",
+      "គ្រប់គ្រងហានិភ័យមុនចូលជួញដូរពេលទីផ្សារមានព័ត៌មានធំ"
+    ],
+    "impact_note": "អាចមានការប្រែប្រួលទាំងសងខាងលើ XAU/USD — សូមតាមដានកម្លាំង USD (DXY) និងទិន្នផលសញ្ញាប័ណ្ណអាមេរិកបន្ថែម។",
+    "source": "\"gold price when:1d\" - Google News",
+    "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNeFJzN21lZzdiMzk5NExSWVRnMm11OS1vVUM2c2hXZUtjcDV3VER3c3pjWlYtZzE1d2FLWkhGRERlX2s2ejJieDZFcEtQTklsUDlVZGhYcmJORnlDc3lxVU16OHJqRHF0V0ZheVUtVXhYekh2RGozSWJLZ0lJcjFGY3Nn0gGHAUFVX3lxTFBYWUFXbUdJaXlyV3p6WWtvM0xvRkthR3c3a1JEMnVsZXVXN3plbnRqQjlLcmZkbDdIUi0tVzBkeDlqbFJVNTRJTWRFYkhfeE1NZVVYeFA3TVBDV0lCQnhSTVhhTDM5MnN5cGRJb0M5LUdIcDJjRUFZdDdscDIwTFpJUEMtcDVRRQ?oc=5",
+    "time_ict": "17/12/2026 • 17:59 ICT"
+  },
+  {
+    "id": "536d7c463d",
+    "tier": "normal",
+    "ff_impact_level": "medium",
+    "badge": "🟠 ប៉ះពាល់មធ្យម (Medium)",
+    "topic": "ព័ត៌មានមាស & ដុល្លារ (ប្រចាំថ្ងៃ)",
+    "title_kh": "ព័ត៌មានមាស & ដុល្លារ (ប្រចាំថ្ងៃ)",
+    "summary_kh": "ព័ត៌មានថ្មីទាក់ទងនឹងទីផ្សារមាស និងដុល្លារអាមេរិក។ ប្រព័ន្ធបកប្រែ AI កំពុងមមាញឹកបណ្តោះអាសន្ន — សូមតាមដានព័ត៌មានលម្អិត និងប្រតិកម្មតម្លៃមាស/USD ពេលទីផ្សារមានចលនា។",
+    "gold_bias": "mixed",
+    "gold_reason_kh": "អាចមានការប្រែប្រួលទាំងសងខាងលើ XAU/USD — សូមតាមដានកម្លាំង USD (DXY) និងទិន្នផលសញ្ញាប័ណ្ណអាមេរិកបន្ថែម។",
+    "usd_impact_kh": "អាចប៉ះពាល់ដល់កម្លាំង USD (DXY) និងគូរូបិយប័ណ្ណសំខាន់ៗដូចជា EUR/USD និង GBP/USD។",
+    "rate_outlook_kh": "ព័ត៌មាននេះមិនទាន់បង្ហាញការផ្លាស់ប្តូរអត្រាការប្រាក់ផ្ទាល់ទេ — សូមតាមដានសេចក្តីថ្លែងការណ៍ Fed, CPI និង NFP បន្ថែម។",
+    "affected_assets": [
+      "XAU/USD (មាស)",
+      "USD / DXY"
+    ],
+    "key_points_kh": [
+      "ព័ត៌មាននេះស្ថិតក្នុងការតាមដានសម្រាប់ទីផ្សារមាស និង USD",
+      "ពិនិត្យតួលេខជាក់ស្តែង (Actual) ធៀបនឹងព្យាករណ៍ (Forecast) ប្រសិនបើជាទិន្នន័យសេដ្ឋកិច្ច",
+      "គ្រប់គ្រងហានិភ័យមុនចូលជួញដូរពេលទីផ្សារមានព័ត៌មានធំ"
+    ],
+    "impact_note": "អាចមានការប្រែប្រួលទាំងសងខាងលើ XAU/USD — សូមតាមដានកម្លាំង USD (DXY) និងទិន្នផលសញ្ញាប័ណ្ណអាមេរិកបន្ថែម។",
+    "source": "\"gold price when:1d\" - Google News",
+    "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxOQ0NpWWRTVnNDVC04cmlmX1NqZnhSMDV1LVRRQ19UakNrZVpPQk1BMFFYNjl0dUtJZFE3WmJWZkhfcTFQN2tGY091RnRSM1dMSTlfUDc1TGxpTjREWm5iUnZZNFBGTEtKZmZ2WWFtM1VqemFCRlZVRTlicXRZWkZzWlRkSGp3cy1WWWVFQ2pZWVRUclV2MVAzWDJMUEZlZ2JMMGtXakhPMV9kTFBzUlVHOWQwa2c5bFNpeU1PMTN3NEJpczBYM09N0gHPAUFVX3lxTFBSY3F2YWpTRkRXd2dMQ1V6RThuNlR4S3dSWlpPblYtVkxkN2NndlNFZmdaZnZZbjBTajd6V0xmcXNwVUZyajY4NDVLdnJPSktKN2NtbHRYMENnb2dXOElleXJNNmxFNUQzejU4RC1nMnBQRmF5SzlPN0ZZcXZka1gzZzRiMXB3Y1hqbWtPQjRwd2NTNDBfaEVzQVkxNzRRelU1QkZYVEM3QUFqc2RrbGxEUFlhaXl6Wnh1RWpLdVBNTkg5WjdyNEhsdmVrNzBEOA?oc=5",
+    "time_ict": "17/12/2026 • 17:59 ICT"
+  },
+  {
     "id": "seed_1",
     "tier": "big",
     "badge": "🔴 ព័ត៌មានធំ • សំខាន់ខ្លាំង",
