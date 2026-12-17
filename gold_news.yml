@@ -1,0 +1,59 @@
+name: Gold & USD News Telegram Bot
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run Gold News Bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RSS_FEEDS: ${{ secrets.RSS_FEEDS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          MAX_NEWS: ${{ secrets.MAX_NEWS }}
+          MAX_PER_RUN: "3"
+          SEND_DELAY_SECONDS: "4"
+          MIN_INTERVAL_MINUTES: "60"
+          STRICT_BIG_NEWS: "false"
+          DRY_RUN: 'false'
+        run: python gold_news_bot.py
+
+      - name: Save sent_news.json, bot_state.json, and news.json
+        run: |
+          if [ -f sent_news.json ] || [ -f bot_state.json ] || [ -f news.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            for f in sent_news.json bot_state.json news.json; do
+              if [ -f "$f" ]; then
+                git add "$f"
+              fi
+            done
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: update news feed and bot state [skip ci]"
+              git push
+            else
+              echo "No new state to save."
+            fi
+          fi
