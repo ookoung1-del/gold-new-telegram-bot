@@ -61,6 +61,40 @@ DRY_RUN = os.getenv("DRY_RUN", "true").strip().lower() in ("1", "true", "yes")
 BASE_DIR = Path(__file__).resolve().parent
 SEEN_FILE = BASE_DIR / "sent_news.json"
 STATE_FILE = BASE_DIR / "bot_state.json"
+
+NEWS_JSON_FILE = BASE_DIR / "news.json"
+
+
+def save_website_news_feed(
+    published_entries: list[dict],
+    max_stored: int = 40,
+) -> None:
+    """Persist published Khmer news items into news.json for the static site."""
+    existing: list[dict] = []
+    if NEWS_JSON_FILE.exists():
+        try:
+            loaded = json.loads(NEWS_JSON_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                existing = loaded
+        except (json.JSONDecodeError, OSError):
+            existing = []
+
+    by_link: dict[str, dict] = {}
+    for entry in published_entries:
+        link = (entry.get("link") or "").strip()
+        if link:
+            by_link[link] = entry
+
+    for old in existing:
+        link = (old.get("link") or "").strip()
+        if link and link not in by_link:
+            by_link[link] = old
+
+    merged = list(by_link.values())[:max_stored]
+    NEWS_JSON_FILE.write_text(
+        json.dumps(merged, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 CAMBODIA_TZ = timezone(timedelta(hours=7))
 
 BIG_NEWS_KEYWORDS: list[tuple[str, str]] = [
@@ -391,10 +425,10 @@ def translate_single_item_khmer(item: dict) -> str:
     if kh_text:
         return kh_text
 
-    fallback_title = f"ព័ត៌មាន៖ {item['title']}"
-    if item.get("summary"):
-        return f"{fallback_title}\nសេចក្តីសង្ខេប៖ {item['summary']}"
-    return fallback_title
+    return (
+        f"ព័ត៌មានថ្មីទាក់ទងនឹង៖ {item['title']} "
+        "(ប្រព័ន្ធបកប្រែស្វ័យប្រវត្តិកំពុងរង់ចាំការឆ្លើយតប ឬអាចចុចអានព័ត៌មានពេញលេញតាមតំណខាងក្រោម)។"
+    )
 
 
 def build_single_news_message(item: dict, kh_body: str) -> str:
@@ -405,6 +439,8 @@ def build_single_news_message(item: dict, kh_body: str) -> str:
     )
     time_str = now_cambodia_str()
     source_name = item.get("source") or "ប្រភពព័ត៌មាន"
+    link = (item.get("link") or "").strip()
+    link_line = f"🔗 [អានបន្ថែម]({link})" if link else ""
 
     return (
         f"{badge}\n"
@@ -412,8 +448,8 @@ def build_single_news_message(item: dict, kh_body: str) -> str:
         f"{kh_body}\n\n"
         f"🕒 {time_str}\n"
         f"📰 ប្រភព៖ {source_name}\n"
-        f"🔗 អានបន្ថែម៖ {item['link']}"
-    )
+        f"{link_line}"
+    ).strip()
 
 
 def build_big_news_brief_message(big_items: list[dict]) -> str | None:
@@ -477,9 +513,19 @@ def send_telegram_message(text: str) -> None:
         payload = {
             "chat_id": TELEGRAM_CHAT_ID,
             "text": chunk,
+            "parse_mode": "Markdown",
             "disable_web_page_preview": True,
         }
         resp = requests.post(url, json=payload, timeout=20)
+        if not resp.ok and resp.status_code == 400:
+            # Retry plain text if Markdown entity parsing fails on special characters
+            plain_chunk = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1: \2", chunk)
+            plain_payload = {
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": plain_chunk,
+                "disable_web_page_preview": True,
+            }
+            resp = requests.post(url, json=plain_payload, timeout=20)
         if not resp.ok:
             safe_body = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:400]
             print(
@@ -545,19 +591,38 @@ def main() -> None:
                 time.sleep(SEND_DELAY_SECONDS)
 
     sent_items: list[dict] = []
+    web_entries: list[dict] = []
+    post_time_str = now_cambodia_str()
     for idx, item in enumerate(selected):
         kh_body = translate_single_item_khmer(item)
         msg = build_single_news_message(item, kh_body)
         send_telegram_message(msg)
         sent_items.append(item)
+        web_entries.append(
+            {
+                "id": f"{int(time.time())}_{idx}",
+                "tier": item.get("tier", "normal"),
+                "badge": (
+                    "🔴 ព័ត៌មានធំ • សំខាន់ខ្លាំង"
+                    if item.get("tier") == "big"
+                    else "🟡 ព័ត៌មានតូច • ទូទៅ"
+                ),
+                "topic": item.get("topic_label") or "ព័ត៌មានមាស & ដុល្លារ",
+                "summary_kh": kh_body,
+                "source": item.get("source") or "ប្រភពព័ត៌មាន",
+                "link": item.get("link") or "",
+                "time_ict": post_time_str,
+            }
+        )
         if idx < len(selected) - 1 and SEND_DELAY_SECONDS > 0 and not DRY_RUN:
             time.sleep(SEND_DELAY_SECONDS)
 
     if not DRY_RUN and sent_items:
         seen_list.extend(it["link"] for it in sent_items)
         save_seen(seen_list)
+        save_website_news_feed(web_entries)
         state["last_post_epoch"] = time.time()
-        state["last_post_ict"] = now_cambodia_str()
+        state["last_post_ict"] = post_time_str
         state["last_big_count"] = len(big_items)
         save_state(state)
 
