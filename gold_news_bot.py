@@ -3,6 +3,7 @@ import json
 import os
 import re
 import sys
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -253,12 +254,15 @@ def summarize_with_gemini(items: list[dict]) -> str | None:
         "input": prompt,
     }
 
+    start_t = time.monotonic()
     try:
-        resp = requests.post(endpoint, headers=headers, json=payload, timeout=45)
+        resp = requests.post(endpoint, headers=headers, json=payload, timeout=120)
+        elapsed = time.monotonic() - start_t
         if not resp.ok:
+            safe_body = resp.text.replace(GEMINI_API_KEY, "***")[:300]
             print(
-                f"[កំហុស AI] HTTP {resp.status_code} ប្រើចំណងជើងដើមជំនួស៖ "
-                f"{resp.text[:300]}"
+                f"[កំហុស AI] HTTP {resp.status_code} ({elapsed:.1f}s) "
+                f"ប្រើចំណងជើងដើមជំនួស៖ {safe_body}"
             )
             return None
 
@@ -272,13 +276,19 @@ def summarize_with_gemini(items: list[dict]) -> str | None:
                     o.get("type") for o in data["outputs"] if isinstance(o, dict)
                 ]
             print(
-                f"[កំហុស AI] អត់ឃើញអត្ថបទក្នុងចម្លើយ "
-                f"(keys={keys}, output_types={out_types})"
+                f"[កំហុស AI] អត់ឃើញអត្ថបទក្នុងចម្លើយ ({elapsed:.1f}s, "
+                f"keys={keys}, output_types={out_types})"
             )
             return None
+        print(f"[AI] បកប្រែ និងសង្ខេបខ្មែរជោគជ័យ ({elapsed:.1f}s)!")
         return text
     except Exception as err:
-        print(f"[កំហុស AI] បកប្រែមិនបាន ប្រើចំណងជើងដើមជំនួស៖ {err}")
+        elapsed = time.monotonic() - start_t
+        safe_err = str(err).replace(GEMINI_API_KEY, "***")
+        print(
+            f"[កំហុស AI] បកប្រែមិនបាន ({elapsed:.1f}s, {type(err).__name__}) "
+            f"ប្រើចំណងជើងដើមជំនួស៖ {safe_err}"
+        )
         return None
 
 
@@ -306,6 +316,20 @@ def build_message(items: list[dict], summary_kh: str | None) -> str:
     return header + body + links_block + footer
 
 
+def _describe_chat_id(chat_id: str) -> str:
+    if chat_id.startswith("@"):
+        return "public @username"
+    if chat_id.startswith("-100"):
+        return "private channel/supergroup (-100...)"
+    if chat_id.startswith("-"):
+        return "group (-...)"
+    if chat_id.isdigit():
+        return "numeric ID (គ្មាន -100)"
+    if "t.me/" in chat_id.lower():
+        return "URL t.me/... (ខុសទម្រង់ — ត្រូវប្រើ @username ឬ -100...)"
+    return "ទម្រង់មិនប្រក្រតី"
+
+
 def send_telegram_message(text: str) -> None:
     if DRY_RUN:
         print("\n===== [DRY RUN] សារដែលនឹងផ្ញើទៅ Telegram =====")
@@ -329,9 +353,17 @@ def send_telegram_message(text: str) -> None:
             "disable_web_page_preview": True,
         }
         resp = requests.post(url, json=payload, timeout=20)
+        if not resp.ok:
+            safe_body = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:400]
+            print(
+                f"[កំហុស Telegram] HTTP {resp.status_code} "
+                f"(chat_id format: {_describe_chat_id(TELEGRAM_CHAT_ID)}): "
+                f"{safe_body}"
+            )
         resp.raise_for_status()
         if not resp.json().get("ok"):
-            raise RuntimeError(f"Telegram API error: {resp.text}")
+            safe_body = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:400]
+            raise RuntimeError(f"Telegram API error: {safe_body}")
 
     print("[ជោគជ័យ] បានផ្ញើព័ត៌មានទៅ Telegram រួចរាល់!")
 
