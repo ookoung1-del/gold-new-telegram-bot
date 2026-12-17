@@ -35,7 +35,12 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           FF_CALENDAR_URL: ${{ secrets.FF_CALENDAR_URL }}
-          FF_COUNTRIES: "USD"
+          FF_COUNTRIES: "ALL"
+          FF_IMPACTS: "high,medium,low"
+          FF_SHOW_NUMBERS: "false"
+          SEND_CALENDAR_TELEGRAM: "true"
+          FORCE_SEND_CALENDAR: "false"
+          SEND_RSS_NEWS: "false"
           WEBSITE_URL: "https://ookoung1-del.github.io/gold-new-telegram-bot/"
           MAX_NEWS: "6"
           MAX_PER_RUN: "2"
