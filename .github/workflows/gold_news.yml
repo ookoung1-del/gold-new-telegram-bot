@@ -2,23 +2,16 @@ name: Gold & USD News Telegram Bot
 
 on:
   schedule:
-    # GitHub Actions ប្រើម៉ោង UTC (កម្ពុជា ICT = UTC + 7)
-    # 01:00 UTC = 08:00 ព្រឹក | 07:00 UTC = 14:00 រសៀល | 12:00 UTC = 19:00 យប់
-    - cron: '0 1,7,12 * * *'
+    - cron: "0 */3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: gold-news-bot
-  cancel-in-progress: false
-
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,19 +33,28 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           MAX_NEWS: ${{ secrets.MAX_NEWS }}
+          MAX_PER_RUN: "3"
+          SEND_DELAY_SECONDS: "4"
+          MIN_INTERVAL_MINUTES: "60"
+          STRICT_BIG_NEWS: "false"
           DRY_RUN: 'false'
         run: python gold_news_bot.py
 
-      - name: Save sent_news.json to prevent duplicates
+      - name: Save sent_news.json and bot_state.json
         run: |
-          if [ -f sent_news.json ]; then
+          if [ -f sent_news.json ] || [ -f bot_state.json ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add sent_news.json
+            if [ -f sent_news.json ]; then
+              git add sent_news.json
+            fi
+            if [ -f bot_state.json ]; then
+              git add bot_state.json
+            fi
             if ! git diff --cached --quiet; then
-              git commit -m "chore: update sent_news.json [skip ci]"
+              git commit -m "chore: update sent links and bot state [skip ci]"
               git push
             else
-              echo "No new links to save."
+              echo "No new state to save."
             fi
           fi
