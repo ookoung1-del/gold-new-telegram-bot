@@ -18,6 +18,8 @@ if hasattr(sys.stdout, "reconfigure"):
 
 load_dotenv()
 
+DEFAULT_FF_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 RSS_FEEDS = [u.strip() for u in os.getenv("RSS_FEEDS", "").split(",") if u.strip()]
@@ -30,7 +32,13 @@ WEBSITE_URL = os.getenv(
 if not WEBSITE_URL.endswith("/"):
     WEBSITE_URL += "/"
 
-FF_CALENDAR_URL = os.getenv("FF_CALENDAR_URL", "").strip()
+_raw_ff_url = os.getenv("FF_CALENDAR_URL", "").strip()
+FF_CALENDAR_URL = (
+    _raw_ff_url
+    if _raw_ff_url.startswith(("http://", "https://")) and "example.com" not in _raw_ff_url
+    else DEFAULT_FF_URL
+)
+
 FF_COUNTRIES = [
     c.strip().upper()
     for c in os.getenv("FF_COUNTRIES", "ALL").split(",")
@@ -38,7 +46,7 @@ FF_COUNTRIES = [
 ]
 FF_IMPACTS = {
     x.strip().lower()
-    for x in os.getenv("FF_IMPACTS", "high,medium,low").split(",")
+    for x in os.getenv("FF_IMPACTS", "high,medium,low,holiday").split(",")
     if x.strip()
 }
 
@@ -72,15 +80,15 @@ def _parse_float_env(name: str, default: float, min_val: float = 0.0) -> float:
 
 SEND_CALENDAR_TELEGRAM = _parse_bool_env("SEND_CALENDAR_TELEGRAM", True)
 FORCE_SEND_CALENDAR = _parse_bool_env("FORCE_SEND_CALENDAR", False)
-FF_SHOW_NUMBERS = _parse_bool_env("FF_SHOW_NUMBERS", False)
+SEND_AFTER_HOUR_ICT = _parse_int_env("SEND_AFTER_HOUR_ICT", 0, min_val=0)
+FF_SHOW_NUMBERS = _parse_bool_env("FF_SHOW_NUMBERS", True)
 SEND_RSS_NEWS = _parse_bool_env("SEND_RSS_NEWS", False)
 MAX_AI_EVENTS_PER_RUN = _parse_int_env("MAX_AI_EVENTS_PER_RUN", 16, min_val=0)
 
 MAX_NEWS = _parse_int_env("MAX_NEWS", 6, min_val=1)
 MAX_PER_RUN = _parse_int_env("MAX_PER_RUN", 2, min_val=1)
-SEND_DELAY_SECONDS = _parse_float_env("SEND_DELAY_SECONDS", 4.0, min_val=0.0)
 MIN_INTERVAL_MINUTES = _parse_int_env("MIN_INTERVAL_MINUTES", 60, min_val=0)
-DRY_RUN = _parse_bool_env("DRY_RUN", True)
+DRY_RUN = _parse_bool_env("DRY_RUN", False)
 
 BASE_DIR = Path(__file__).resolve().parent
 SEEN_FILE = BASE_DIR / "sent_news.json"
@@ -89,52 +97,47 @@ CALENDAR_JSON_FILE = BASE_DIR / "calendar.json"
 CAMBODIA_TZ = timezone(timedelta(hours=7))
 
 BIG_NEWS_KEYWORDS: list[tuple[str, str]] = [
-    ("fed", "ធនាគារកណ្តាលអាមេរិក (Fed / FOMC)"),
-    ("fomc", "ធនាគារកណ្តាលអាមេរិក (Fed / FOMC)"),
-    ("powell", "ប្រធាន Fed ជេរ៉ូម ផៅវែល"),
-    ("cpi", "អតិផរណា CPI"),
-    ("pce", "អតិផរណា PCE"),
-    ("ppi", "សន្ទស្សន៍ថ្លៃផលិតកម្ម PPI"),
-    ("inflation", "ទិន្នន័យអតិផរណា"),
-    ("non-farm", "ទិន្នន័យការងារ NFP"),
-    ("nonfarm", "ទិន្នន័យការងារ NFP"),
-    ("nfp", "ទិន្នន័យការងារ NFP"),
-    ("payroll", "តួលេខការងារអាមេរិក"),
-    ("unemployment", "អត្រាអត់ការងារធ្វើ"),
-    ("interest rate", "គោលនយោបាយអត្រាការប្រាក់"),
-    ("rate cut", "ការកាត់បន្ថយអត្រាការប្រាក់"),
-    ("rate hike", "ការដំឡើងអត្រាការប្រាក់"),
-    ("ecb", "ធនាគារកណ្តាលអឺរ៉ុប (ECB)"),
-    ("boe", "ធនាគារកណ្តាលអង់គ្លេស (BOE)"),
-    ("boj", "ធនាគារកណ្តាលជប៉ុន (BOJ)"),
-    ("tariff", "គោលនយោបាយពន្ធគយ"),
-    ("gdp", "កំណើនសេដ្ឋកិច្ច GDP"),
-    ("pmi", "សន្ទស្សន៍ PMI"),
-    ("war", "ជម្លោះភូមិសាស្ត្រនយោបាយ"),
+    ("fed", "Fed / FOMC"),
+    ("fomc", "Fed / FOMC"),
+    ("powell", "Jerome Powell"),
+    ("cpi", "CPI"),
+    ("pce", "PCE"),
+    ("ppi", "PPI"),
+    ("inflation", "Inflation"),
+    ("non-farm", "NFP"),
+    ("nonfarm", "NFP"),
+    ("nfp", "NFP"),
+    ("interest rate", "Interest Rate"),
+    ("rate cut", "Rate Cut"),
+    ("rate hike", "Rate Hike"),
+    ("ecb", "ECB"),
+    ("boe", "BOE"),
+    ("boj", "BOJ"),
+    ("gdp", "GDP"),
 ]
 
-# វចនានុក្រមខ្មែរបែប Forex Factory ស្រាប់ (ប្រើជំនួសភ្លាមពេល AI មិនទាន់ឆ្លើយតប)
+# វចនានុក្រមខ្មែរបែប Forex Factory (ប្រើភ្លាមៗទោះ AI មមាញឹក)
 KNOWN_FF_SPECS: list[tuple[str, dict]] = [
     (
         "mpc official bank rate votes",
         {
-            "title_kh": "សំឡេងបោះឆ្នោតអត្រាការប្រាក់ធនាគារកណ្តាលអង់គ្លេស (MPC)",
-            "source_kh": "ធនាគារកណ្តាលអង់គ្លេស (BOE)",
-            "measures_kh": "ចំនួនសមាជិក MPC ដែលបោះឆ្នោតឱ្យដំឡើង កាត់បន្ថយ ឬរក្សាអត្រាការប្រាក់។",
-            "usual_effect_kh": "សំឡេងគាំទ្រដំឡើងច្រើន → ល្អសម្រាប់ GBP (អាចធ្វើឱ្យ DXY ទន់បន្តិច)",
-            "why_traders_care_kh": "បង្ហាញពីទិសដៅគោលនយោបាយអត្រាការប្រាក់អង់គ្លេសនាពេលខាងមុខ។",
+            "title_kh": "សំឡេងបោះឆ្នោតអត្រាការប្រាក់ BOE (MPC)",
+            "source_kh": "Bank of England (BOE)",
+            "measures_kh": "ចំនួនសមាជិក MPC ដែលបោះឆ្នោតដំឡើង កាត់បន្ថយ ឬរក្សាអត្រាការប្រាក់។",
+            "usual_effect_kh": "សំឡេងគាំទ្រដំឡើងច្រើនជាងរំពឹងទុក → ល្អសម្រាប់ GBP។",
+            "why_traders_care_kh": "បង្ហាញពីទិសដៅអត្រាការប្រាក់អង់គ្លេសនាពេលខាងមុខ។",
             "frequency_kh": "៨ ដងក្នុង ១ ឆ្នាំ",
-            "rate_link_kh": "ពាក់ព័ន្ធផ្ទាល់នឹងការសម្រេចចិត្តអត្រាការប្រាក់របស់ BOE។",
+            "rate_link_kh": "ពាក់ព័ន្ធផ្ទាល់នឹងការសម្រេចអត្រាការប្រាក់ BOE។",
         },
     ),
     (
         "official bank rate",
         {
-            "title_kh": "អត្រាការប្រាក់គោលធនាគារកណ្តាលអង់គ្លេស (BOE)",
-            "source_kh": "ធនាគារកណ្តាលអង់គ្លេស (BOE)",
-            "measures_kh": "អត្រាការប្រាក់គោលសម្រាប់ប្រាក់កម្ចីរយៈពេលខ្លីនៅចក្រភពអង់គ្លេស។",
-            "usual_effect_kh": "Actual > Forecast → ល្អសម្រាប់ GBP (ប្រសិនបើតឹងតែងលើសរំពឹងទុក)",
-            "why_traders_care_kh": "អត្រាការប្រាក់ជាកត្តាធំបំផុតកំណត់តម្លៃរូបិយប័ណ្ណ និងលំហូរទុនសកល។",
+            "title_kh": "អត្រាការប្រាក់គោលអង់គ្លេស (BOE)",
+            "source_kh": "Bank of England (BOE)",
+            "measures_kh": "អត្រាការប្រាក់គោលសម្រាប់ប្រាក់កម្ចីរយៈពេលខ្លីនៅអង់គ្លេស។",
+            "usual_effect_kh": "Actual > Forecast → ល្អសម្រាប់ GBP (អាចធ្វើឱ្យ DXY ទន់បន្តិច)។",
+            "why_traders_care_kh": "អត្រាការប្រាក់ជាកត្តាធំបំផុតកំណត់តម្លៃ GBP និងលំហូរទុន។",
             "frequency_kh": "៨ ដងក្នុង ១ ឆ្នាំ",
             "rate_link_kh": "ជាការប្រកាសអត្រាការប្រាក់ផ្ទាល់របស់ BOE។",
         },
@@ -143,22 +146,34 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
         "monetary policy summary",
         {
             "title_kh": "សេចក្តីសង្ខេបគោលនយោបាយរូបិយវត្ថុ (BOE)",
-            "source_kh": "ធនាគារកណ្តាលអង់គ្លេស (BOE)",
-            "measures_kh": "សេចក្តីថ្លែងការណ៍ពន្យល់ពីហេតុផលសេដ្ឋកិច្ច និងអតិផរណានៅពីក្រោយការសម្រេចអត្រាការប្រាក់។",
-            "usual_effect_kh": "សារតឹងតែង (Hawkish) → ល្អសម្រាប់ GBP | សារទន់ភ្លន់ (Dovish) → អាចដាក់សម្ពាធ GBP",
-            "why_traders_care_kh": "Trader ស្វែងរកសញ្ញាថាតើធនាគារកណ្តាលនឹងដំឡើង ឬកាត់បន្ថយអត្រាការប្រាក់នៅលើកក្រោយ។",
+            "source_kh": "Bank of England (BOE)",
+            "measures_kh": "សេចក្តីថ្លែងការណ៍ពន្យល់ពីសេដ្ឋកិច្ច និងហេតុផលសម្រេចអត្រាការប្រាក់។",
+            "usual_effect_kh": "សារតឹងតែង (Hawkish) → ល្អសម្រាប់ GBP | សារទន់ភ្លន់ → ដាក់សម្ពាធ GBP។",
+            "why_traders_care_kh": "Trader ស្វែងរកសញ្ញាថា BOE នឹងដំឡើង ឬកាត់បន្ថយអត្រាការប្រាក់បន្ទាប់។",
             "frequency_kh": "៨ ដងក្នុង ១ ឆ្នាំ",
             "rate_link_kh": "កំណត់ទិសដៅអត្រាការប្រាក់រយៈពេលមធ្យមរបស់ BOE។",
         },
     ),
     (
+        "boe inflation letter",
+        {
+            "title_kh": "លិខិតអតិផរណា BOE",
+            "source_kh": "Bank of England (BOE)",
+            "measures_kh": "ការពន្យល់ផ្លូវការរបស់ BOE ពេលអតិផរណាខុសពីគោលដៅ ២%។",
+            "usual_effect_kh": "សារព្រួយបារម្ភអតិផរណាខ្ពស់ → អាចជួយ GBP រឹងមាំ។",
+            "why_traders_care_kh": "បញ្ជាក់ពីទស្សនៈរបស់ BOE ចំពោះទិសដៅអតិផរណា និងអត្រាការប្រាក់។",
+            "frequency_kh": "ចេញពេលអតិផរណាលើស ៣% ឬក្រោម ១%",
+            "rate_link_kh": "ជួយវាយតម្លៃសម្ពាធដំឡើង/រក្សាអត្រាការប្រាក់ BOE។",
+        },
+    ),
+    (
         "main refinancing rate",
         {
-            "title_kh": "អត្រាការប្រាក់គោលធនាគារកណ្តាលអឺរ៉ុប (ECB)",
-            "source_kh": "ធនាគារកណ្តាលអឺរ៉ុប (ECB)",
+            "title_kh": "អត្រាការប្រាក់គោលអឺរ៉ុប (ECB)",
+            "source_kh": "European Central Bank (ECB)",
             "measures_kh": "អត្រាការប្រាក់សំខាន់សម្រាប់ធនាគារក្នុងតំបន់អឺរ៉ូ។",
-            "usual_effect_kh": "Actual > Forecast → ល្អសម្រាប់ EUR (អាចប៉ះពាល់ DXY និងមាសប្រយោល)",
-            "why_traders_care_kh": "បង្កើតចលនាខ្លាំងលើ EUR/USD និងអាចរុញសន្ទស្សន៍ដុល្លារ (DXY) ផ្លាស់ប្តូរ។",
+            "usual_effect_kh": "Actual > Forecast → ល្អសម្រាប់ EUR (អាចប៉ះពាល់ DXY និងមាសប្រយោល)។",
+            "why_traders_care_kh": "បង្កើតចលនាខ្លាំងលើ EUR/USD និងអាចរុញសន្ទស្សន៍ដុល្លារ DXY។",
             "frequency_kh": "៨ ដងក្នុង ១ ឆ្នាំ",
             "rate_link_kh": "ជាការប្រកាសអត្រាការប្រាក់ផ្ទាល់របស់ ECB។",
         },
@@ -167,10 +182,10 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
         "monetary policy statement",
         {
             "title_kh": "សេចក្តីថ្លែងការណ៍គោលនយោបាយរូបិយវត្ថុ",
-            "source_kh": "ធនាគារកណ្តាល (ECB / BOE / ផ្សេងៗ)",
+            "source_kh": "ធនាគារកណ្តាល (ECB / Fed / ផ្សេងៗ)",
             "measures_kh": "ទស្សនៈសេដ្ឋកិច្ច អតិផរណា និងហេតុផលសម្រេចអត្រាការប្រាក់។",
-            "usual_effect_kh": "សារតឹងតែង (Hawkish) → ល្អសម្រាប់រូបិយប័ណ្ណ | សារទន់ភ្លន់ (Dovish) → ដាក់សម្ពាធរូបិយប័ណ្ណ",
-            "why_traders_care_kh": "ប្រើសម្រាប់ព្យាករណ៍ជំហានអត្រាការប្រាក់នាពេលបន្ទាប់។",
+            "usual_effect_kh": "Hawkish → ល្អសម្រាប់រូបិយប័ណ្ណ | Dovish → ដាក់សម្ពាធរូបិយប័ណ្ណ។",
+            "why_traders_care_kh": "ប្រើព្យាករណ៍ជំហានអត្រាការប្រាក់នាពេលបន្ទាប់។",
             "frequency_kh": "តាមកិច្ចប្រជុំធនាគារកណ្តាល",
             "rate_link_kh": "ពាក់ព័ន្ធផ្ទាល់នឹងទិសដៅអត្រាការប្រាក់។",
         },
@@ -178,25 +193,73 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
     (
         "ecb press conference",
         {
-            "title_kh": "សន្និសីទសារព័ត៌មានធនាគារកណ្តាលអឺរ៉ុប (ECB)",
-            "source_kh": "ធនាគារកណ្តាលអឺរ៉ុប (ECB)",
-            "measures_kh": "ការឆ្លើយសំណួរផ្ទាល់របស់ប្រធាន ECB អំពីសេដ្ឋកិច្ច អតិផរណា និងអត្រាការប្រាក់។",
-            "usual_effect_kh": "សារតឹងតែងជាងរំពឹងទុក → ល្អសម្រាប់ EUR | សារទន់ភ្លន់ → ដាក់សម្ពាធ EUR",
-            "why_traders_care_kh": "ចម្លើយសំណួរក្រៅសេចក្តីថ្លែងការណ៍ច្រើនធ្វើឱ្យ EUR/USD និង DXY រង្គោះរង្គើខ្លាំង។",
+            "title_kh": "សន្និសីទសារព័ត៌មាន ECB",
+            "source_kh": "European Central Bank (ECB)",
+            "measures_kh": "ការឆ្លើយសំណួរផ្ទាល់របស់ប្រធាន ECB អំពីសេដ្ឋកិច្ច និងអត្រាការប្រាក់។",
+            "usual_effect_kh": "សារតឹងតែង → ល្អសម្រាប់ EUR | សារទន់ភ្លន់ → ដាក់សម្ពាធ EUR។",
+            "why_traders_care_kh": "ចម្លើយផ្ទាល់ច្រើនធ្វើឱ្យ EUR/USD និង DXY រង្គោះរង្គើខ្លាំង។",
             "frequency_kh": "៨ ដងក្នុង ១ ឆ្នាំ",
-            "rate_link_kh": "បញ្ជាក់ជំហរអត្រាការប្រាក់អឺរ៉ុបរយៈពេលខាងមុខ។",
+            "rate_link_kh": "បញ្ជាក់ជំហរអត្រាការប្រាក់តំបន់អឺរ៉ូ។",
+        },
+    ),
+    (
+        "eu economic summit",
+        {
+            "title_kh": "កិច្ចប្រជុំកំពូលសេដ្ឋកិច្ចអឺរ៉ុប (EU Summit)",
+            "source_kh": "European Council",
+            "measures_kh": "កិច្ចពិភាក្សារបស់មេដឹកនាំអឺរ៉ុបលើគោលនយោបាយសេដ្ឋកិច្ច និងហិរញ្ញវត្ថុ។",
+            "usual_effect_kh": "សេចក្តីសម្រេចវិជ្ជមាន → អាចគាំទ្រ EUR។",
+            "why_traders_care_kh": "អាចមានព័ត៌មានបន្ទាន់ប៉ះពាល់ទំនុកចិត្តទីផ្សារអឺរ៉ុប។",
+            "frequency_kh": "ប្រមាណ ៤ ដងក្នុង ១ ឆ្នាំ",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើសេដ្ឋកិច្ចអឺរ៉ូ និង ECB។",
         },
     ),
     (
         "federal funds rate",
         {
             "title_kh": "អត្រាការប្រាក់ Fed អាមេរិក (FOMC)",
-            "source_kh": "ធនាគារកណ្តាលអាមេរិក (Federal Reserve)",
+            "source_kh": "Federal Reserve (Fed)",
             "measures_kh": "អត្រាការប្រាក់គោលរបស់សហរដ្ឋអាមេរិក។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD / អាចដាក់សម្ពាធមាសធ្លាក់",
-            "why_traders_care_kh": "ជាព័ត៌មានធំបំផុតមួយសម្រាប់ USD, XAU/USD និងទីផ្សារហិរញ្ញវត្ថុពិភពលោក។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD / អាចដាក់សម្ពាធមាសធ្លាក់។",
+            "why_traders_care_kh": "ព័ត៌មានធំបំផុតសម្រាប់ USD, XAU/USD និងទីផ្សារពិភពលោក។",
             "frequency_kh": "៨ ដងក្នុង ១ ឆ្នាំ",
             "rate_link_kh": "ជាការកំណត់អត្រាការប្រាក់ Fed ផ្ទាល់។",
+        },
+    ),
+    (
+        "mi inflation expectations",
+        {
+            "title_kh": "ការរំពឹងទុកអតិផរណាអូស្ត្រាលី (MI)",
+            "source_kh": "Melbourne Institute",
+            "measures_kh": "ភាគរយដែលអ្នកប្រើប្រាស់រំពឹងថាតម្លៃទំនិញនឹងកើនក្នុង ១២ ខែខាងមុខ។",
+            "usual_effect_kh": "ខ្ពស់ជាងមុន → អាចជួយ AUD បន្តិច។",
+            "why_traders_care_kh": "ជាសញ្ញាដើមនៃសម្ពាធអតិផរណាអូស្ត្រាលី។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើការសម្រេចអត្រាការប្រាក់ RBA។",
+        },
+    ),
+    (
+        "seco economic forecasts",
+        {
+            "title_kh": "ការព្យាករណ៍សេដ្ឋកិច្ចស្វីស (SECO)",
+            "source_kh": "State Secretariat for Economic Affairs (SECO)",
+            "measures_kh": "ការព្យាករណ៍កំណើន GDP និងអតិផរណាស្វីស។",
+            "usual_effect_kh": "ព្យាករណ៍វិជ្ជមាន → អាចគាំទ្រ CHF បន្តិច។",
+            "why_traders_care_kh": "ជួយវាយតម្លៃទស្សនវិស័យសេដ្ឋកិច្ចប្រទេសស្វីស។",
+            "frequency_kh": "ប្រចាំត្រីមាស (Quarterly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើគោលនយោបាយ SNB។",
+        },
+    ),
+    (
+        "german ifo business climate",
+        {
+            "title_kh": "បរិយាកាសអាជីវកម្មអាល្លឺម៉ង់ (ifo)",
+            "source_kh": "ifo Institute",
+            "measures_kh": "ទំនុកចិត្តអាជីវកម្មអាល្លឺម៉ង់លើស្ថានភាពបច្ចុប្បន្ន និង ៦ ខែខាងមុខ។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ EUR។",
+            "why_traders_care_kh": "អាល្លឺម៉ង់ជាសេដ្ឋកិច្ចធំបំផុតក្នុងតំបន់អឺរ៉ូ។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើទិសដៅ ECB។",
         },
     ),
     (
@@ -204,23 +267,23 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
         {
             "title_kh": "សន្ទស្សន៍អតិផរណាស្នូល (Core CPI)",
             "source_kh": "ការិយាល័យស្ថិតិជាតិ",
-            "measures_kh": "ការប្រែប្រួលតម្លៃទំនិញ និងសេវាកម្ម ដោយមិនរាប់បញ្ចូលអាហារ និងថាមពល។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បើ USD អាចដាក់សម្ពាធមាសធ្លាក់)",
-            "why_traders_care_kh": "អតិផរណាជាមូលដ្ឋានសំខាន់បំផុតឱ្យធនាគារកណ្តាលសម្រេចដំឡើង ឬកាត់បន្ថយអត្រាការប្រាក់។",
+            "measures_kh": "ការប្រែប្រួលតម្លៃទំនិញ និងសេវាកម្ម មិនរាប់បញ្ចូលអាហារ និងថាមពល។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បើ USD អាចដាក់សម្ពាធមាស)។",
+            "why_traders_care_kh": "ជាមូលដ្ឋានសំខាន់បំផុតឱ្យធនាគារកណ្តាលសម្រេចអត្រាការប្រាក់។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
-            "rate_link_kh": "Core CPI ខ្ពស់ → ឱកាសរក្សា/ដំឡើងអត្រាការប្រាក់កាន់តែខ្ពស់។",
+            "rate_link_kh": "Core CPI ខ្ពស់ → ឱកាសរក្សា/ដំឡើងអត្រាការប្រាក់ខ្ពស់។",
         },
     ),
     (
         "cpi",
         {
-            "title_kh": "សន្ទស្សន៍ថ្លៃអ្នកប្រើប្រាស់ (CPI / អតិផរណា)",
+            "title_kh": "សន្ទស្សន៍ថ្លៃអ្នកប្រើប្រាស់ (CPI)",
             "source_kh": "ការិយាល័យស្ថិតិជាតិ",
-            "measures_kh": "កម្រិតកំណើនថ្លៃទំនិញ និងសេវាកម្មសរុបរបស់អ្នកប្រើប្រាស់។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បើ USD អាចដាក់សម្ពាធមាសធ្លាក់)",
-            "why_traders_care_kh": "ប៉ះពាល់ផ្ទាល់ដល់ការរំពឹងទុកអត្រាការប្រាក់ និងតម្លៃមាស (XAU/USD)។",
+            "measures_kh": "កំណើនថ្លៃទំនិញ និងសេវាកម្មសរុបរបស់អ្នកប្រើប្រាស់។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បើ USD អាចដាក់សម្ពាធមាស)។",
+            "why_traders_care_kh": "ប៉ះពាល់ផ្ទាល់ដល់ការរំពឹងទុកអត្រាការប្រាក់ និងតម្លៃមាស។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
-            "rate_link_kh": "អតិផរណាខ្ពស់ធ្វើឱ្យធនាគារកណ្តាលពិបាកកាត់បន្ថយអត្រាការប្រាក់។",
+            "rate_link_kh": "អតិផរណាខ្ពស់ពិបាកឱ្យធនាគារកណ្តាលកាត់បន្ថយអត្រាការប្រាក់។",
         },
     ),
     (
@@ -228,11 +291,11 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
         {
             "title_kh": "តួលេខការងារថ្មីអាមេរិក (NFP)",
             "source_kh": "Bureau of Labor Statistics (BLS)",
-            "measures_kh": "ចំនួនការងារថ្មីដែលបានបង្កើតក្នុងខែមុន មិនរាប់បញ្ចូលវិស័យកសិកម្ម។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD / អាចដាក់សម្ពាធមាសធ្លាក់",
-            "why_traders_care_kh": "ជាទិន្នន័យការងារសំខាន់បំផុតរបស់អាមេរិក តែងបង្កើតចលនាធំលើ XAU/USD។",
+            "measures_kh": "ចំនួនការងារថ្មីក្រៅវិស័យកសិកម្មក្នុងខែមុន។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD / អាចដាក់សម្ពាធមាសធ្លាក់។",
+            "why_traders_care_kh": "តែងបង្កើតចលនាខ្លាំងបំផុតលើ USD និង XAU/USD។",
             "frequency_kh": "ប្រចាំខែ (សុក្រដំបូងនៃខែ)",
-            "rate_link_kh": "ទីផ្សារការងាររឹងមាំជួយ Fed រក្សាអត្រាការប្រាក់ខ្ពស់បានយូរ។",
+            "rate_link_kh": "ការងាររឹងមាំជួយ Fed រក្សាអត្រាការប្រាក់ខ្ពស់បានយូរ។",
         },
     ),
     (
@@ -241,8 +304,8 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
             "title_kh": "ការប្រែប្រួលចំនួនការងារ (Employment Change)",
             "source_kh": "ការិយាល័យស្ថិតិជាតិ",
             "measures_kh": "ការកើនឡើង ឬថយចុះនៃចំនួនអ្នកមានការងារធ្វើ។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណនោះ",
-            "why_traders_care_kh": "ការងារកើនឡើងបង្ហាញថាសេដ្ឋកិច្ច និងការចំណាយរបស់ប្រជាជនរឹងមាំ។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណនោះ។",
+            "why_traders_care_kh": "ការងារកើនឡើងឆ្លុះបញ្ចាំងសេដ្ឋកិច្ច និងការចំណាយរឹងមាំ។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
             "rate_link_kh": "ជួយធនាគារកណ្តាលវាយតម្លៃកម្លាំងសេដ្ឋកិច្ចមុនសម្រេចអត្រាការប្រាក់។",
         },
@@ -250,37 +313,145 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
     (
         "unemployment claims",
         {
-            "title_kh": "ពាក្យសុំប្រាក់ឧបត្ថម្ភអត់ការងារ (Unemployment Claims)",
-            "source_kh": "ក្រសួងការងារអាមេរិក (Department of Labor)",
+            "title_kh": "ពាក្យសុំប្រាក់ឧបត្ថម្ភអត់ការងារ (USD)",
+            "source_kh": "US Department of Labor",
             "measures_kh": "ចំនួនអ្នកដាក់ពាក្យសុំប្រាក់ឧបត្ថម្ភអត់ការងារលើកដំបូងក្នុងសប្តាហ៍មុន។",
-            "usual_effect_kh": "ទាបជាងព្យាករណ៍ → ល្អសម្រាប់ USD | ខ្ពស់ជាង → អាចជួយមាសឡើង (បញ្ច្រាស)",
-            "why_traders_care_kh": "ជាទិន្នន័យសប្តាហ៍លឿនបំផុតសម្រាប់ឆែកសុខភាពទីផ្សារការងារអាមេរិក។",
-            "frequency_kh": "ប្រចាំសប្តាហ៍ (រៀងរាល់ថ្ងៃព្រហស្បតិ៍)",
-            "rate_link_kh": "បើអ្នកអត់ការងារកើនឡើងច្រើន អាចបង្កើនសង្ឃឹមថា Fed នឹងកាត់បន្ថយអត្រាការប្រាក់។",
+            "usual_effect_kh": "ទាបជាងព្យាករណ៍ → ល្អសម្រាប់ USD | ខ្ពស់ជាង → អាចជួយមាសឡើង (បញ្ច្រាស)។",
+            "why_traders_care_kh": "ទិន្នន័យសប្តាហ៍លឿនបំផុតសម្រាប់ឆែកទីផ្សារការងារអាមេរិក។",
+            "frequency_kh": "ប្រចាំសប្តាហ៍ (ថ្ងៃព្រហស្បតិ៍)",
+            "rate_link_kh": "អ្នកអត់ការងារកើនច្រើន អាចបង្កើនសង្ឃឹម Fed កាត់បន្ថយអត្រាការប្រាក់។",
         },
     ),
     (
         "unemployment rate",
         {
-            "title_kh": "អត្រាអត់ការងារធ្វើ (Unemployment Rate)",
+            "title_kh": "អត្រាអត់ការងារធ្វើ",
             "source_kh": "ការិយាល័យស្ថិតិជាតិ",
             "measures_kh": "ភាគរយនៃកម្លាំងពលកម្មសរុបដែលមិនមានការងារធ្វើ។",
-            "usual_effect_kh": "ទាបជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ | ខ្ពស់ជាង → ខ្សោយសម្រាប់រូបិយប័ណ្ណ (បញ្ច្រាស)",
-            "why_traders_care_kh": "ប៉ះពាល់ផ្ទាល់ដល់ការចំណាយអ្នកប្រើប្រាស់ និងការសម្រេចគោលនយោបាយរូបិយវត្ថុ។",
+            "usual_effect_kh": "ទាបជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បញ្ច្រាស)។",
+            "why_traders_care_kh": "ប៉ះពាល់ផ្ទាល់ដល់ការចំណាយអ្នកប្រើប្រាស់ និងគោលនយោបាយរូបិយវត្ថុ។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
-            "rate_link_kh": "អត្រាអត់ការងារខ្ពស់អាចជំរុញឱ្យធនាគារកណ្តាលពិចារណាកាត់បន្ថយអត្រាការប្រាក់។",
+            "rate_link_kh": "អត្រាអត់ការងារខ្ពស់អាចជំរុញឱ្យកាត់បន្ថយអត្រាការប្រាក់។",
         },
     ),
     (
         "philly fed manufacturing",
         {
             "title_kh": "សន្ទស្សន៍ផលិតកម្ម Philly Fed",
-            "source_kh": "ធនាគារកណ្តាល Philadelphia Fed",
-            "measures_kh": "សុខភាពវិស័យផលិតកម្មនៅតំបន់ Philadelphia (លើស 0.0 = កំពុងកើន)។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD / អាចដាក់សម្ពាធមាសបន្តិច",
-            "why_traders_care_kh": "ជាសញ្ញាដើមនៃស្ថានភាពសេដ្ឋកិច្ច និងសកម្មភាពអាជីវកម្មអាមេរិក។",
+            "source_kh": "Federal Reserve Bank of Philadelphia",
+            "measures_kh": "ស្ថានភាពវិស័យផលិតកម្មតំបន់ Philadelphia (លើស 0.0 = កំពុងកើន)។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD / អាចដាក់សម្ពាធមាសបន្តិច។",
+            "why_traders_care_kh": "ជាសញ្ញាដើមនៃស្ថានភាពសេដ្ឋកិច្ច និងអាជីវកម្មអាមេរិក។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
-            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើការរំពឹងទុកអត្រាការប្រាក់ Fed។",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើទិសដៅអត្រាការប្រាក់ Fed។",
+        },
+    ),
+    (
+        "building permits",
+        {
+            "title_kh": "លិខិតអនុញ្ញាតសាងសង់ (Building Permits)",
+            "source_kh": "US Census Bureau",
+            "measures_kh": "ចំនួនលិខិតអនុញ្ញាតសាងសង់លំនៅដ្ឋានថ្មីក្នុងខែមុន។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD បន្តិច។",
+            "why_traders_care_kh": "ឆ្លុះបញ្ចាំងសកម្មភាពវិស័យអចលនទ្រព្យអាមេរិក។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលតិចតួចលើ Fed។",
+        },
+    ),
+    (
+        "housing starts",
+        {
+            "title_kh": "ការចាប់ផ្តើមសាងសង់លំនៅដ្ឋាន (Housing Starts)",
+            "source_kh": "US Census Bureau",
+            "measures_kh": "ចំនួនផ្ទះថ្មីដែលបានចាប់ផ្តើមសាងសង់ក្នុងខែមុន។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD បន្តិច។",
+            "why_traders_care_kh": "បង្ហាញពីទំនុកចិត្តអ្នកវិនិយោគវិស័យលំនៅដ្ឋាន។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលតិចតួចលើ Fed។",
+        },
+    ),
+    (
+        "import prices",
+        {
+            "title_kh": "សន្ទស្សន៍ថ្លៃនាំចូល (Import Prices)",
+            "source_kh": "Bureau of Labor Statistics (BLS)",
+            "measures_kh": "ការប្រែប្រួលតម្លៃទំនិញនាំចូលទៅសហរដ្ឋអាមេរិក។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → អាចបន្ថែមសម្ពាធអតិផរណា/USD។",
+            "why_traders_care_kh": "ជាសញ្ញាប្រយោលនៃថ្លៃទំនិញ និងអតិផរណា។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលលើការរំពឹងទុកអតិផរណា។",
+        },
+    ),
+    (
+        "pending home sales",
+        {
+            "title_kh": "កិច្ចសន្យាលក់ផ្ទះរង់ចាំបញ្ចប់ (Pending Home Sales)",
+            "source_kh": "National Association of Realtors",
+            "measures_kh": "ភាគរយផ្លាស់ប្តូរចំនួនផ្ទះដែលចុះកិច្ចសន្យាលក់ តែមិនទាន់បិទការលក់។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់ USD បន្តិច។",
+            "why_traders_care_kh": "ជាសញ្ញាដើមនៃការចំណាយវិស័យលំនៅដ្ឋាន។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលតិចតួចលើ Fed។",
+        },
+    ),
+    (
+        "natural gas storage",
+        {
+            "title_kh": "ស្តុកឧស្ម័នធម្មជាតិអាមេរិក",
+            "source_kh": "Energy Information Administration (EIA)",
+            "measures_kh": "ការប្រែប្រួលបរិមាណឧស្ម័នធម្មជាតិក្នុងឃ្លាំងស្តុកសប្តាហ៍មុន។",
+            "usual_effect_kh": "ប៉ះពាល់ផ្ទាល់លើតម្លៃឧស្ម័ន និងថាមពល (តិចលើ USD/មាស)។",
+            "why_traders_care_kh": "ជួយតាមដានការផ្គត់ផ្គង់ និងតម្រូវការថាមពល។",
+            "frequency_kh": "ប្រចាំសប្តាហ៍ (ថ្ងៃព្រហស្បតិ៍)",
+            "rate_link_kh": "មិនប៉ះពាល់អត្រាការប្រាក់ផ្ទាល់ទេ។",
+        },
+    ),
+    (
+        "foreign securities purchases",
+        {
+            "title_kh": "ការទិញមូលបត្របរទេស (កាណាដា)",
+            "source_kh": "Statistics Canada",
+            "measures_kh": "តម្លៃមូលបត្រកាណាដាដែលវិនិយោគិនបរទេសបានទិញក្នុងខែមុន។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → អាចជួយ CAD។",
+            "why_traders_care_kh": "ឆ្លុះបញ្ចាំងលំហូរទុនចូលប្រទេសកាណាដា។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "មិនប៉ះពាល់អត្រាការប្រាក់ផ្ទាល់ទេ។",
+        },
+    ),
+    (
+        "ippi",
+        {
+            "title_kh": "សន្ទស្សន៍ថ្លៃផលិតផលឧស្សាហកម្មកាណាដា (IPPI)",
+            "source_kh": "Statistics Canada",
+            "measures_kh": "ការប្រែប្រួលតម្លៃទំនិញដែលក្រុមហ៊ុនផលិតលក់ចេញ។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → អាចជួយ CAD បន្តិច។",
+            "why_traders_care_kh": "ជាសញ្ញាដើមនៃសម្ពាធអតិផរណាកាណាដា។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលតិចតួចលើ BOC។",
+        },
+    ),
+    (
+        "nhpi",
+        {
+            "title_kh": "សន្ទស្សន៍ថ្លៃផ្ទះថ្មីកាណាដា (NHPI)",
+            "source_kh": "Statistics Canada",
+            "measures_kh": "ការប្រែប្រួលតម្លៃលក់ផ្ទះថ្មីនៅកាណាដា។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → អាចគាំទ្រ CAD បន្តិច។",
+            "why_traders_care_kh": "តាមដានកម្លាំងទីផ្សារលំនៅដ្ឋានកាណាដា។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលតិចតួចលើ BOC។",
+        },
+    ),
+    (
+        "rmpi",
+        {
+            "title_kh": "សន្ទស្សន៍ថ្លៃវត្ថុធាតុដើមកាណាដា (RMPI)",
+            "source_kh": "Statistics Canada",
+            "measures_kh": "ការប្រែប្រួលតម្លៃវត្ថុធាតុដើមដែលក្រុមហ៊ុនផលិតទិញចូល។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → អាចគាំទ្រ CAD បន្តិច។",
+            "why_traders_care_kh": "ជាសញ្ញាដើមនៃថ្លៃដើមផលិតកម្ម និងអតិផរណា។",
+            "frequency_kh": "ប្រចាំខែ (Monthly)",
+            "rate_link_kh": "ប៉ះពាល់ប្រយោលតិចតួចលើ BOC។",
         },
     ),
     (
@@ -289,10 +460,10 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
             "title_kh": "កំណើនសេដ្ឋកិច្ច GDP",
             "source_kh": "ការិយាល័យស្ថិតិជាតិ",
             "measures_kh": "ការប្រែប្រួលតម្លៃទំនិញ និងសេវាកម្មសរុបដែលផលិតបានក្នុងប្រទេស។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណនោះ",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណនោះ។",
             "why_traders_care_kh": "ជារង្វាស់ធំបំផុតនៃសុខភាពសេដ្ឋកិច្ចជាតិ។",
             "frequency_kh": "ប្រចាំត្រីមាស (Quarterly)",
-            "rate_link_kh": "GDP ខ្លាំងផ្តល់ទំនុកចិត្តឱ្យធនាគារកណ្តាលរក្សាអត្រាការប្រាក់រឹងមាំ។",
+            "rate_link_kh": "GDP ខ្លាំងជួយធនាគារកណ្តាលរក្សាអត្រាការប្រាក់រឹងមាំ។",
         },
     ),
     (
@@ -300,21 +471,21 @@ KNOWN_FF_SPECS: list[tuple[str, dict]] = [
         {
             "title_kh": "តួលេខការលក់រាយ (Retail Sales)",
             "source_kh": "ក្រសួងពាណិជ្ជកម្ម / ស្ថិតិជាតិ",
-            "measures_kh": "កំណើននៃការចំណាយសរុបនៅកម្រិតលក់រាយ។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បើ USD អាចដាក់សម្ពាធមាស)",
+            "measures_kh": "កំណើនការចំណាយសរុបនៅកម្រិតលក់រាយ។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណ (បើ USD អាចដាក់សម្ពាធមាស)។",
             "why_traders_care_kh": "ការចំណាយអ្នកប្រើប្រាស់ជាចន្ទល់ធំនៃសេដ្ឋកិច្ច និងអតិផរណា។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
-            "rate_link_kh": "ការចំណាយខ្លាំងអាចរក្សាសម្ពាធអតិផរណា និងអត្រាការប្រាក់ឱ្យនៅខ្ពស់។",
+            "rate_link_kh": "ការចំណាយខ្លាំងអាចរក្សាអតិផរណា និងអត្រាការប្រាក់ខ្ពស់។",
         },
     ),
     (
         "pmi",
         {
-            "title_kh": "សន្ទស្សន៍អ្នកគ្រប់គ្រងការទិញ (PMI)",
+            "title_kh": "សន្ទស្សន៍ PMI",
             "source_kh": "S&P Global / ISM",
             "measures_kh": "ស្ថានភាពពង្រីក ឬធ្លាក់ចុះនៃវិស័យផលិតកម្ម/សេវាកម្ម (លើស 50 = កើន)។",
-            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណនោះ",
-            "why_traders_care_kh": "ជាទិន្នន័យឆ្លុះបញ្ចាំងស្ថានភាពអាជីវកម្មទាន់ហេតុការណ៍។",
+            "usual_effect_kh": "ខ្ពស់ជាងព្យាករណ៍ → ល្អសម្រាប់រូបិយប័ណ្ណនោះ។",
+            "why_traders_care_kh": "ឆ្លុះបញ្ចាំងស្ថានភាពអាជីវកម្មទាន់ហេតុការណ៍។",
             "frequency_kh": "ប្រចាំខែ (Monthly)",
             "rate_link_kh": "ប៉ះពាល់ប្រយោលលើទិសដៅអត្រាការប្រាក់។",
         },
@@ -381,11 +552,12 @@ def send_telegram_lines_html(lines: list[str], header: str = "", footer: str = "
 
     for chunk in chunks:
         if DRY_RUN:
+            print("[DRY_RUN] Preview:")
             print(html.unescape(re.sub(r"<[^>]+>", "", chunk)))
             print("---")
             continue
         if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-            raise ValueError("ខ្វះ TELEGRAM_BOT_TOKEN ឬ TELEGRAM_CHAT_ID")
+            raise ValueError("ខ្វះ TELEGRAM_BOT_TOKEN ឬ TELEGRAM_CHAT_ID ក្នុង GitHub Secrets!")
 
         url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
         payload = {
@@ -396,6 +568,7 @@ def send_telegram_lines_html(lines: list[str], header: str = "", footer: str = "
         }
         resp = requests.post(url, json=payload, timeout=20)
         if not resp.ok and resp.status_code == 400:
+            print(f"[Telegram] HTML error 400, retry plain text: {resp.text[:180]}")
             plain = html.unescape(re.sub(r"<[^>]+>", "", chunk))
             resp = requests.post(
                 url,
@@ -406,6 +579,8 @@ def send_telegram_lines_html(lines: list[str], header: str = "", footer: str = "
                 },
                 timeout=20,
             )
+        if not resp.ok:
+            print(f"[កំហុស Telegram] HTTP {resp.status_code}: {resp.text[:250]}")
         resp.raise_for_status()
 
 
@@ -457,16 +632,13 @@ def _parse_event_datetime_ict(raw_date: str, raw_time: str = "") -> datetime | N
 
 
 def fetch_ff_calendar_events(url: str) -> list[dict]:
-    if not url or not is_safe_http_url(url):
-        print("[ចំណាំ Forex Factory] មិនទាន់បានដាក់ FF_CALENDAR_URL ក្នុង GitHub Secrets ទេ។")
-        return []
-
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/4.1)"}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/4.2)"}
+    print(f"[Calendar] កំពុងទាញទិន្នន័យពី៖ {url}")
     try:
         resp = requests.get(url, headers=headers, timeout=20)
         resp.raise_for_status()
     except Exception as err:
-        print(f"[ចំណាំ Forex Factory] ទាញ Calendar មិនទាន់បាន៖ {err}")
+        print(f"[កំហុស Forex Factory] ទាញ Calendar មិនបាន៖ {err}")
         return []
 
     body_text = resp.text.strip()
@@ -500,8 +672,10 @@ def fetch_ff_calendar_events(url: str) -> list[dict]:
                             "country": country,
                             "impact": impact,
                             "dt_ict": dt_ict,
+                            "epoch_ms": int(dt_ict.timestamp() * 1000) if dt_ict else None,
                             "date_key": dt_ict.strftime("%Y-%m-%d") if dt_ict else "",
-                            "day_label": dt_ict.strftime("%d/%m") if dt_ict else "-",
+                            "day_label": dt_ict.strftime("%a %b %d") if dt_ict else "-",
+                            "day_short": dt_ict.strftime("%d/%m") if dt_ict else "-",
                             "time_short": format_short_time_ict(dt_ict),
                             "time_ict": (
                                 dt_ict.strftime("%d/%m/%Y • %H:%M ICT")
@@ -513,8 +687,8 @@ def fetch_ff_calendar_events(url: str) -> list[dict]:
                             "actual": str(row.get("actual") or "").strip(),
                         }
                     )
-        except ValueError:
-            print("[ចំណាំ Forex Factory] អាន JSON មិនបាន។")
+        except ValueError as err:
+            print(f"[កំហុស Forex Factory] អាន JSON មិនបាន៖ {err}")
             return []
     elif body_text.startswith("<"):
         try:
@@ -538,8 +712,10 @@ def fetch_ff_calendar_events(url: str) -> list[dict]:
                         "country": country,
                         "impact": impact,
                         "dt_ict": dt_ict,
+                        "epoch_ms": int(dt_ict.timestamp() * 1000) if dt_ict else None,
                         "date_key": dt_ict.strftime("%Y-%m-%d") if dt_ict else "",
-                        "day_label": dt_ict.strftime("%d/%m") if dt_ict else "-",
+                        "day_label": dt_ict.strftime("%a %b %d") if dt_ict else "-",
+                        "day_short": dt_ict.strftime("%d/%m") if dt_ict else "-",
                         "time_short": format_short_time_ict(dt_ict),
                         "time_ict": (
                             dt_ict.strftime("%d/%m/%Y • %H:%M ICT")
@@ -551,12 +727,13 @@ def fetch_ff_calendar_events(url: str) -> list[dict]:
                         "actual": (ev.findtext("actual") or "").strip(),
                     }
                 )
-        except ET.ParseError:
-            print("[ចំណាំ Forex Factory] អាន XML មិនបាន។")
+        except ET.ParseError as err:
+            print(f"[កំហុស Forex Factory] អាន XML មិនបាន៖ {err}")
             return []
 
     max_dt = datetime.max.replace(tzinfo=CAMBODIA_TZ)
     events.sort(key=lambda e: e["dt_ict"] or max_dt)
+    print(f"[Calendar] ទាញបានសរុប {len(events)} ព្រឹត្តិការណ៍ក្នុងសប្តាហ៍នេះ។")
     return events
 
 
@@ -584,7 +761,6 @@ def _extract_interaction_text(data: dict) -> str:
 
 def _call_gemini_khmer(prompt: str) -> str | None:
     if not GEMINI_API_KEY or not GEMINI_MODEL or "ដាក់_" in GEMINI_API_KEY:
-        print("[ចំណាំ Gemini] ខ្វះ GEMINI_API_KEY ឬ GEMINI_MODEL — ប្រើវចនានុក្រមខ្មែរស្រាប់។")
         return None
     endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
     headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
@@ -639,7 +815,7 @@ def _default_spec_for_event(ev: dict) -> dict:
         market_impact = (
             f"ប៉ះពាល់ទីផ្សារខ្លាំង — អាចធ្វើឱ្យ {cur} និង XAU/USD រំកិលខ្លាំង។"
             if cur == "USD"
-            else f"ប៉ះពាល់ទីផ្សារខ្លាំងលើ {cur} និងអាចប៉ះពាល់ DXY / មាសប្រយោល។"
+            else f"ប៉ះពាល់ខ្លាំងលើ {cur} និងអាចប៉ះពាល់ DXY / មាសប្រយោល។"
         )
         gold_effect = (
             "ប៉ះពាល់ផ្ទាល់ និងខ្លាំងលើមាស (XAU/USD)"
@@ -647,11 +823,9 @@ def _default_spec_for_event(ev: dict) -> dict:
             else f"ប៉ះពាល់ប្រយោលតាម {cur} និង DXY"
         )
     elif impact == "medium":
-        market_impact = (
-            f"ប៉ះពាល់ទីផ្សារមធ្យម — អាចឱ្យ {cur} និងមាសរង្គោះរង្គើរយៈពេលខ្លី។"
-        )
+        market_impact = f"ប៉ះពាល់ទីផ្សារមធ្យម — អាចឱ្យ {cur} និងមាសរង្គោះរង្គើរយៈពេលខ្លី។"
         gold_effect = (
-            "អាចឱ្យមាស (XAU/USD) រំកិលមធ្យមពេលចេញតួលេខ"
+            "អាចឱ្យមាស (XAU/USD) រំកិលមធ្យម"
             if cur == "USD"
             else "ប៉ះពាល់តិច ឬប្រយោលលើមាស"
         )
@@ -659,7 +833,7 @@ def _default_spec_for_event(ev: dict) -> dict:
         market_impact = f"ថ្ងៃឈប់សម្រាកទីផ្សារ ({cur}) — សាច់ប្រាក់ជួញដូរអាចថយចុះ។"
         gold_effect = "ទីផ្សារអាចស្ងាត់ ឬ Spread រីកបន្តិច"
     else:
-        market_impact = "មិនមែនព័ត៌មានធំទេ — ជាទូទៅប៉ះពាល់ទីផ្សារតិចតួចប៉ុណ្ណោះ។"
+        market_impact = "ផលប៉ះពាល់ទាប — ជាទូទៅប៉ះពាល់ទីផ្សារតិចតួចប៉ុណ្ណោះ។"
         gold_effect = "ជាទូទៅមិនសូវប៉ះពាល់មាស (XAU/USD) ខ្លាំងទេ"
 
     if matched:
@@ -674,21 +848,21 @@ def _default_spec_for_event(ev: dict) -> dict:
     return {
         "title_kh": ev["title"],
         "source_kh": f"ស្ថាប័នផ្លូវការ ({cur})",
-        "measures_kh": f"ទិន្នន័យសេដ្ឋកិច្ចរបស់ {cur} ពីប្រតិទិន Forex Factory។",
+        "measures_kh": f"ទិន្នន័យសេដ្ឋកិច្ចរបស់ {cur} ពី Forex Factory។",
         "usual_effect_kh": (
             f"ជាទូទៅ Actual ខ្ពស់ជាង Forecast → ល្អសម្រាប់ {cur}"
             + (" (អាចដាក់សម្ពាធមាស)" if cur == "USD" else "")
             if impact in ("high", "medium")
-            else "ផលប៉ះពាល់ទាប — ចាំតាមដានព័ត៌មាន High/Medium ជាចម្បង។"
+            else "ផលប៉ះពាល់ទាប — ផ្តោតលើ High/Medium ជាចម្បង។"
         ),
         "why_traders_care_kh": (
-            "ជួយវាយតម្លៃកម្លាំងសេដ្ឋកិច្ច និងលំហូរទុនរបស់រូបិយប័ណ្ណនោះ។"
+            "ជួយវាយតម្លៃកម្លាំងសេដ្ឋកិច្ច និងលំហូរទុន។"
             if impact in ("high", "medium")
-            else "ព័ត៌មានកម្រិត Low ភាគច្រើនមិនបង្កើតចលនាទីផ្សារធំទេ លើកលែងតែតួលេខខុសពីព្យាករណ៍ឆ្ងាយ។"
+            else "ភាគច្រើនមិនបង្កើតចលនាទីផ្សារធំទេ លើកលែងតែតួលេខខុសពីព្យាករណ៍ឆ្ងាយ។"
         ),
         "frequency_kh": "តាមកាលវិភាគផ្លូវការ",
         "rate_link_kh": (
-            "ប៉ះពាល់ប្រយោលដល់ការរំពឹងទុកអត្រាការប្រាក់ធនាគារកណ្តាល។"
+            "ប៉ះពាល់ប្រយោលដល់អត្រាការប្រាក់ធនាគារកណ្តាល។"
             if impact in ("high", "medium")
             else "មិនប៉ះពាល់អត្រាការប្រាក់ផ្ទាល់ទេ។"
         ),
@@ -714,6 +888,9 @@ def load_existing_calendar_cache() -> dict[str, dict]:
 def translate_ff_specs_batch(unique_events: list[dict]) -> dict[str, dict]:
     if not unique_events or MAX_AI_EVENTS_PER_RUN <= 0:
         return {}
+    if not GEMINI_API_KEY or not GEMINI_MODEL:
+        print("[Gemini] មិនទាន់មាន GEMINI_API_KEY / GEMINI_MODEL — ប្រើវចនានុក្រមខ្មែរស្រាប់។")
+        return {}
 
     results: dict[str, dict] = {}
     targets = unique_events[:MAX_AI_EVENTS_PER_RUN]
@@ -722,34 +899,16 @@ def translate_ff_specs_batch(unique_events: list[dict]) -> dict[str, dict]:
     for start in range(0, len(targets), batch_size):
         batch = targets[start : start + batch_size]
         compact = [
-            {
-                "idx": i,
-                "country": ev["country"],
-                "impact": ev["impact"],
-                "title": ev["title"],
-            }
+            {"idx": i, "country": ev["country"], "impact": ev["impact"], "title": ev["title"]}
             for i, ev in enumerate(batch)
         ]
 
         prompt = (
-            "អ្នកជាអ្នកវិភាគសេដ្ឋកិច្ចម៉ាក្រូដូចផ្ទាំង Details របស់ ForexFactory.com។\n"
-            "សូមបកប្រែ និងពន្យល់ព្រឹត្តិការណ៍នីមួយៗជា **JSON Array សុទ្ធ** (គ្មានអត្ថបទក្រៅ JSON) "
-            "ជាភាសាខ្មែរសុទ្ធខ្លីច្បាស់ងាយយល់ (ទុកតែនិមិត្តសញ្ញា USD, EUR, GBP, XAU/USD, DXY, Fed, CPI, NFP, BOE, ECB)។\n"
-            "កុំទាយដាច់ខាត 100% — ប្រើពាក្យ «ជាទូទៅ / អាច»។\n\n"
-            "ទម្រង់ធាតុនីមួយៗ៖\n"
-            "{\n"
-            '  "idx": 0,\n'
-            '  "title_kh": "ឈ្មោះខ្មែរខ្លីច្បាស់",\n'
-            '  "source_kh": "ប្រភពស្ថាប័នផ្លូវការ (Source)",\n'
-            '  "measures_kh": "វាស់អ្វី (Measures) ១ ប្រយោគ",\n'
-            '  "usual_effect_kh": "Actual > Forecast → ផលប៉ះពាល់ទូទៅ (ប្រយ័ត្នសូចនាករបញ្ច្រាសដូច Unemployment)",\n'
-            '  "market_impact_kh": "ប្រាប់ច្បាស់ថាប៉ះពាល់ទីផ្សារខ្លាំង/មធ្យម/តិច",\n'
-            '  "gold_effect_kh": "ប៉ះពាល់មាស (XAU/USD) យ៉ាងម៉េច ឬប្រយោល",\n'
-            '  "why_traders_care_kh": "ហេតុអ្វី Trader ត្រូវតាមដាន (Why Traders Care) ១–២ ប្រយោគ",\n'
-            '  "frequency_kh": "ញឹកញាប់ប៉ុណ្ណា (ឧ. ប្រចាំខែ / ប្រចាំសប្តាហ៍)",\n'
-            '  "rate_link_kh": "ទំនាក់ទំនងនឹងអត្រាការប្រាក់ធនាគារកណ្តាល ១ ប្រយោគ"\n'
-            "}\n\n"
-            f"បញ្ជីព្រឹត្តិការណ៍៖ {json.dumps(compact, ensure_ascii=False)}"
+            "អ្នកជាអ្នកវិភាគសេដ្ឋកិច្ចដូចផ្ទាំង Details របស់ ForexFactory.com។\n"
+            "សូមបកប្រែជា **JSON Array សុទ្ធ** (គ្មានអត្ថបទក្រៅ JSON) ជាភាសាខ្មែរខ្លីច្បាស់ងាយយល់។\n"
+            "ទម្រង់៖ "
+            '[{"idx":0,"title_kh":"","source_kh":"","measures_kh":"","usual_effect_kh":"","market_impact_kh":"","gold_effect_kh":"","why_traders_care_kh":"","frequency_kh":"","rate_link_kh":""}]\n\n'
+            f"បញ្ជី៖ {json.dumps(compact, ensure_ascii=False)}"
         )
 
         raw = _call_gemini_khmer(prompt)
@@ -776,7 +935,6 @@ def translate_ff_specs_batch(unique_events: list[dict]) -> dict[str, dict]:
                     "rate_link_kh": str(obj.get("rate_link_kh") or "").strip(),
                     "is_translated": True,
                 }
-
     return results
 
 
@@ -789,7 +947,6 @@ def save_calendar_for_website(events: list[dict]) -> None:
     cache = load_existing_calendar_cache()
     today_key = now_cambodia().strftime("%Y-%m-%d")
 
-    # បកប្រែដោយ AI តែព្រឹត្តិការណ៍សំខាន់ (High & Medium) ដែលមិនទាន់មានក្នុង Cache
     seen_need_ai: set[str] = set()
     need_ai: list[dict] = []
     priority_events = sorted(
@@ -809,7 +966,7 @@ def save_calendar_for_website(events: list[dict]) -> None:
 
     ai_specs = translate_ff_specs_batch(need_ai)
     if ai_specs:
-        print(f"[Calendar AI] បកប្រែ Details ខ្មែរថ្មីបាន {len(ai_specs)} ព្រឹត្តិការណ៍។")
+        print(f"[Calendar AI] បកប្រែថ្មីបាន {len(ai_specs)} ព្រឹត្តិការណ៍។")
 
     web_rows: list[dict] = []
     for ev in events:
@@ -834,9 +991,7 @@ def save_calendar_for_website(events: list[dict]) -> None:
             base["is_translated"] = True
 
         ev_id = hashlib.md5(
-            f"{ev['country']}_{ev['title']}_{ev['date_key']}_{ev['time_short']}".encode(
-                "utf-8"
-            )
+            f"{ev['country']}_{ev['title']}_{ev['date_key']}_{ev['time_short']}".encode("utf-8")
         ).hexdigest()[:10]
 
         web_rows.append(
@@ -846,8 +1001,9 @@ def save_calendar_for_website(events: list[dict]) -> None:
                 "title_kh": base["title_kh"],
                 "country": ev["country"],
                 "impact": ev["impact"],
+                "epoch_ms": ev["epoch_ms"],
                 "date_key": ev["date_key"],
-                "day_label": ev["day_label"],
+                "day_label": ev["day_short"],
                 "time_short": ev["time_short"],
                 "time_ict": ev["time_ict"],
                 "forecast": ev["forecast"] or "-",
@@ -871,7 +1027,11 @@ def save_calendar_for_website(events: list[dict]) -> None:
 
 
 def send_daily_calendar_telegram(events: list[dict], state: dict) -> None:
-    if not SEND_CALENDAR_TELEGRAM or not events:
+    if not SEND_CALENDAR_TELEGRAM:
+        print("[Calendar] SEND_CALENDAR_TELEGRAM = false (រំលងការផ្ញើ Telegram)")
+        return
+    if not events:
+        print("[Calendar] គ្មានទិន្នន័យព្រឹត្តិការណ៍សម្រាប់ផ្ញើ Telegram ទេ។")
         return
 
     today_dt = now_cambodia()
@@ -879,8 +1039,11 @@ def send_daily_calendar_telegram(events: list[dict], state: dict) -> None:
     today_label = today_dt.strftime("%d/%m/%Y")
 
     if not FORCE_SEND_CALENDAR and not DRY_RUN:
+        if today_dt.hour < SEND_AFTER_HOUR_ICT:
+            print(f"[Calendar] រង់ចាំដល់ម៉ោង {SEND_AFTER_HOUR_ICT}:00 ICT ទើបផ្ញើ។")
+            return
         if state.get("last_calendar_post_date") == today_key:
-            print(f"[Calendar] បានផ្ញើប្រតិទិនថ្ងៃ {today_label} រួចហើយ — មិនផ្ញើជាន់គ្នាទេ។")
+            print(f"[Calendar] បានផ្ញើប្រតិទិនថ្ងៃ {today_label} រួចហើយ — ចាំថ្ងៃស្អែក។")
             return
 
     today_events = [e for e in events if e.get("date_key") == today_key]
@@ -894,19 +1057,22 @@ def send_daily_calendar_telegram(events: list[dict], state: dict) -> None:
         cur = html.escape(ev["country"])
         icon = _impact_icon(ev["impact"])
         title = html.escape(ev["title"])
-        extra = ""
-        if FF_SHOW_NUMBERS and (ev["forecast"] or ev["previous"]):
+        nums = ""
+        if FF_SHOW_NUMBERS:
             parts = []
+            if ev["actual"]:
+                parts.append(f"A:{html.escape(ev['actual'])}")
             if ev["forecast"]:
                 parts.append(f"F:{html.escape(ev['forecast'])}")
             if ev["previous"]:
                 parts.append(f"P:{html.escape(ev['previous'])}")
-            extra = f" <i>({' | '.join(parts)})</i>"
-        lines.append(f"<code>{t_pad}</code> • <b>{cur}</b> • {icon} {title}{extra}")
+            if parts:
+                nums = f" <i>({' | '.join(parts)})</i>"
+        lines.append(f"<code>{t_pad}</code> <b>{cur}</b> {icon} {title}{nums}")
 
     header = f"<b>📅 Forex Factory • {today_label} (ម៉ោងកម្ពុជា)</b>"
     safe_web = html.escape(WEBSITE_URL, quote=True)
-    footer = f'🔗 <a href="{safe_web}">មើលវិភាគខ្មែរ & Details លើ Website</a>'
+    footer = f'🔗 <a href="{safe_web}">មើលតារាង &amp; Details ខ្មែរលើ Website</a>'
 
     send_telegram_lines_html(lines, header=header, footer=footer)
     print(f"[ជោគជ័យ Calendar] ផ្ញើបាន {len(today_events)} ព្រឹត្តិការណ៍សម្រាប់ថ្ងៃ {today_label}។")
@@ -945,7 +1111,7 @@ def process_optional_rss_news(state: dict) -> None:
 
     seen_list = load_json_file(SEEN_FILE, [])
     seen_set = set(seen_list)
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/4.1)"}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/4.2)"}
     items: list[dict] = []
 
     for url in RSS_FEEDS:
@@ -1000,6 +1166,12 @@ def process_optional_rss_news(state: dict) -> None:
 
 
 def main() -> None:
+    print(
+        f"[Status] ICT={now_cambodia_str()} | DRY_RUN={DRY_RUN} | "
+        f"FORCE_SEND={FORCE_SEND_CALENDAR} | TOKEN={'YES' if TELEGRAM_BOT_TOKEN else 'NO'} | "
+        f"CHAT_ID={'YES' if TELEGRAM_CHAT_ID else 'NO'} | "
+        f"GEMINI={'YES' if (GEMINI_API_KEY and GEMINI_MODEL) else 'NO'}"
+    )
     state = load_json_file(STATE_FILE, {})
     events = fetch_ff_calendar_events(FF_CALENDAR_URL)
     save_calendar_for_website(events)
