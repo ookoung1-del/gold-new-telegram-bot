@@ -30,7 +30,6 @@ WEBSITE_URL = os.getenv(
 if not WEBSITE_URL.endswith("/"):
     WEBSITE_URL += "/"
 
-# ជម្រើសបន្ថែម៖ ដាក់ JSON ឬ XML calendar feed URL ដែលតេស្តបើកឃើញលើ Browser
 FF_CALENDAR_URL = os.getenv("FF_CALENDAR_URL", "").strip()
 FF_COUNTRIES = [
     c.strip().upper()
@@ -152,6 +151,29 @@ def clean_html(raw: str, max_len: int = 500) -> str:
     return text
 
 
+def _short_text(text: str, max_len: int = 120) -> str:
+    t = re.sub(r"\s+", " ", (text or "")).strip()
+    if not t:
+        return ""
+    if "។" in t:
+        first = t.split("។", 1)[0].strip() + "។"
+        if 15 <= len(first) <= max_len:
+            return first
+    if len(t) <= max_len:
+        return t
+    cut = t[: max_len - 1].rsplit(" ", 1)[0]
+    if len(cut) < int(max_len * 0.6):
+        cut = t[: max_len - 1]
+    return cut.rstrip(" ,;៖") + "…"
+
+
+def _clean_source_name(source: str) -> str:
+    s = re.sub(r"\s+", " ", (source or "")).strip()
+    if "google news" in s.lower():
+        return "Google News"
+    return _short_text(s, 36) or "ប្រភពព័ត៌មាន"
+
+
 def load_seen() -> list[str]:
     if not SEEN_FILE.exists():
         return []
@@ -228,6 +250,7 @@ def _parse_feed_items(root: ET.Element, source_fallback: str) -> list[dict]:
             if title_el is not None and title_el.text
             else source_fallback
         )
+        source_name = _clean_source_name(source_name)
         for entry in root.iter():
             if _strip_ns(entry.tag) != "entry":
                 continue
@@ -260,7 +283,8 @@ def _parse_feed_items(root: ET.Element, source_fallback: str) -> list[dict]:
                 )
         return parsed
 
-    source_name = (root.findtext("./channel/title") or "").strip() or source_fallback
+    raw_source = (root.findtext("./channel/title") or "").strip() or source_fallback
+    source_name = _clean_source_name(raw_source)
     for item in root.findall(".//item"):
         link = (item.findtext("link") or "").strip()
         title = clean_html(item.findtext("title") or "", max_len=240)
@@ -295,7 +319,7 @@ def classify_news(item: dict) -> tuple[str, str]:
 def fetch_rss_news(urls: list[str], seen: set[str], max_items: int) -> list[dict]:
     results = []
     local_seen = set()
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/3.0)"}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/3.1)"}
 
     for url in urls:
         if "example.com" in url:
@@ -353,6 +377,7 @@ def _extract_interaction_text(data: dict) -> str:
 
 def _call_gemini_khmer(prompt: str) -> str | None:
     if not GEMINI_API_KEY or not GEMINI_MODEL or "ដាក់_" in GEMINI_API_KEY:
+        print("[កំហុស Gemini] ខ្វះ GEMINI_API_KEY ឬ GEMINI_MODEL ក្នុង Secrets")
         return None
     endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
     headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
@@ -360,10 +385,13 @@ def _call_gemini_khmer(prompt: str) -> str | None:
     try:
         resp = requests.post(endpoint, headers=headers, json=payload, timeout=120)
         if not resp.ok:
-            print(f"[កំហុស Gemini] HTTP {resp.status_code}")
+            print(f"[កំហុស Gemini] HTTP {resp.status_code}: {resp.text[:250]}")
             return None
         text = _extract_interaction_text(resp.json())
-        return text.strip() if text else None
+        if not text:
+            print("[កំហុស Gemini] មិនមានអត្ថបទឆ្លើយតបត្រឡប់មកវិញ")
+            return None
+        return text.strip()
     except Exception as err:
         print(f"[កំហុស Gemini] {err}")
         return None
@@ -414,6 +442,7 @@ def translate_and_analyze_khmer(item: dict) -> dict:
     is_big = item.get("tier") == "big"
     default_level = "high" if is_big else "medium"
     fallback = {
+        "is_fallback": True,
         "title_kh": item.get("topic_label") or "ព័ត៌មានទីផ្សារមាស & USD",
         "summary_kh": (
             "ព័ត៌មានថ្មីទាក់ទងនឹងទីផ្សារមាស និងដុល្លារអាមេរិក។ "
@@ -426,35 +455,30 @@ def translate_and_analyze_khmer(item: dict) -> dict:
             "អាចមានការប្រែប្រួលទាំងសងខាងលើ XAU/USD — សូមតាមដានកម្លាំង USD (DXY) "
             "និងទិន្នផលសញ្ញាប័ណ្ណអាមេរិកបន្ថែម។"
         ),
-        "usd_impact_kh": "អាចប៉ះពាល់ដល់កម្លាំង USD (DXY) និងគូរូបិយប័ណ្ណសំខាន់ៗដូចជា EUR/USD និង GBP/USD។",
-        "rate_outlook_kh": (
-            "ព័ត៌មាននេះមិនទាន់បង្ហាញការផ្លាស់ប្តូរអត្រាការប្រាក់ផ្ទាល់ទេ — "
-            "សូមតាមដានសេចក្តីថ្លែងការណ៍ Fed, CPI និង NFP បន្ថែម។"
-        ),
+        "usd_impact_kh": "អាចប៉ះពាល់ដល់កម្លាំង USD (DXY) និងគូរូបិយប័ណ្ណសំខាន់ៗ។",
+        "rate_outlook_kh": "មិនទាន់បង្ហាញការផ្លាស់ប្តូរអត្រាការប្រាក់ផ្ទាល់ — តាមដាន Fed, CPI និង NFP បន្ថែម។",
         "affected_assets": ["XAU/USD (មាស)", "USD / DXY"],
         "key_points_kh": [
-            "ព័ត៌មាននេះស្ថិតក្នុងការតាមដានសម្រាប់ទីផ្សារមាស និង USD",
-            "ពិនិត្យតួលេខជាក់ស្តែង (Actual) ធៀបនឹងព្យាករណ៍ (Forecast) ប្រសិនបើជាទិន្នន័យសេដ្ឋកិច្ច",
-            "គ្រប់គ្រងហានិភ័យមុនចូលជួញដូរពេលទីផ្សារមានព័ត៌មានធំ",
+            "ប្រព័ន្ធ AI មមាញឹកបណ្តោះអាសន្ន — ចុចមើលប្រភពដើមលើ Website។",
         ],
     }
 
     prompt = (
         "អ្នកជាអ្នកវិភាគព័ត៌មានសេដ្ឋកិច្ចម៉ាក្រូបែប ForexFactory.com សម្រាប់ទីផ្សារមាស (XAU/USD) និង USD។\n"
         "សូមឆ្លើយជា **JSON សុទ្ធតែមួយគត់** (គ្មានអត្ថបទក្រៅ JSON) ដោយសរសេរតម្លៃទាំងអស់ជា **ភាសាខ្មែរសុទ្ធ** "
-        "(អាចទុកតែនិមិត្តសញ្ញាហិរញ្ញវត្ថុខ្លីៗដូចជា XAU/USD, USD, DXY, Fed, CPI, NFP, FOMC, EUR/USD, US10Y)។\n"
-        "ហាមបំផ្លើសតួលេខដែលមិនមានក្នុងព័ត៌មាន និងហាមទាយតម្លៃដាច់ខាត 100% — ប្រើពាក្យ «អាចជំរុញ...» ឬ «អាចដាក់សម្ពាធ...»។\n\n"
+        "(អាចទុកតែនិមិត្តសញ្ញាខ្លីៗដូចជា XAU/USD, USD, DXY, Fed, CPI, NFP, FOMC, EUR/USD, US10Y)។\n"
+        "ហាមបំផ្លើសតួលេខ និងហាមទាយដាច់ខាត 100% — ប្រើពាក្យ «អាចជំរុញ...» ឬ «អាចដាក់សម្ពាធ...»។\n\n"
         "ទម្រង់ JSON៖\n"
         "{\n"
         '  "title_kh": "ចំណងជើងខ្មែរខ្លីច្បាស់",\n'
-        '  "summary_kh": "ពន្យល់ខ្លឹមសារពេញលេញជាខ្មែរងាយយល់ ៣ ទៅ ៥ ប្រយោគ (កុំឱ្យអ្នកអានត្រូវចុចទៅអានអង់គ្លេសទៀត)",\n'
+        '  "summary_kh": "ពន្យល់ខ្លឹមសារពេញលេញជាខ្មែរងាយយល់ ៣ ទៅ ៥ ប្រយោគ (សម្រាប់ដាក់លើ Website)",\n'
         '  "ff_impact_level": "high ឬ medium ឬ low",\n'
         '  "gold_bias": "up ឬ down ឬ mixed",\n'
         '  "gold_reason_kh": "ពន្យល់ថាហេតុអ្វីមាស (XAU/USD) អាចឡើង ធ្លាក់ ឬរង្គោះរង្គើទាំងសងខាង",\n'
         '  "usd_impact_kh": "ពន្យល់ផលប៉ះពាល់លើ USD / DXY និងទីផ្សារពាក់ព័ន្ធ",\n'
-        '  "rate_outlook_kh": "ព័ត៌មាននេះបញ្ជាក់អ្វីពីអត្រាការប្រាក់ (Fed/Interest Rate)? បើមិនពាក់ព័ន្ធផ្ទាល់ សូមប្រាប់ថាប៉ះពាល់ប្រយោល ឬមិនប៉ះពាល់ផ្ទាល់",\n'
+        '  "rate_outlook_kh": "ខ្លីច្បាស់ ១ ប្រយោគអំពីអត្រាការប្រាក់ (Fed/Interest Rate)",\n'
         '  "affected_assets": ["XAU/USD (មាស)", "USD / DXY", "..."],\n'
-        '  "key_points_kh": ["ចំណុចសំខាន់ ១", "ចំណុចសំខាន់ ២", "ចំណុចសំខាន់ ៣"]\n'
+        '  "key_points_kh": ["ចំណុចសំខាន់បំផុតខ្លី ១ ជួរ (សម្រាប់ Telegram)", "ចំណុចទី ២", "ចំណុចទី ៣"]\n'
         "}\n\n"
         f"ចំណងជើងដើម៖ {item['title']}\n"
         f"សេចក្តីសង្ខេបដើម៖ {item.get('summary', '')}\n"
@@ -462,8 +486,12 @@ def translate_and_analyze_khmer(item: dict) -> dict:
     )
 
     raw = _call_gemini_khmer(prompt)
-    parsed = _extract_json_obj(raw or "")
+    if not raw:
+        return fallback
+
+    parsed = _extract_json_obj(raw)
     if not parsed:
+        print(f"[កំហុស JSON] ទម្រង់ចម្លើយ AI មិនមែន JSON៖ {raw[:200]}")
         return fallback
 
     ff_level = str(parsed.get("ff_impact_level", default_level)).strip().lower()
@@ -489,6 +517,7 @@ def translate_and_analyze_khmer(item: dict) -> dict:
     )
 
     return {
+        "is_fallback": False,
         "title_kh": str(parsed.get("title_kh") or fallback["title_kh"]).strip(),
         "summary_kh": str(parsed.get("summary_kh") or fallback["summary_kh"]).strip(),
         "ff_impact_level": ff_level,
@@ -515,39 +544,55 @@ def _impact_badge(level: str) -> str:
     return "🟡 ប៉ះពាល់ទាប (Low)"
 
 
-def _bias_label(bias: str) -> str:
+def _short_impact_badge(level: str) -> str:
+    if level == "high":
+        return "🔴 High"
+    if level == "medium":
+        return "🟠 Medium"
+    return "🟡 Low"
+
+
+def _short_bias_label(bias: str) -> str:
     if bias == "up":
-        return "📈 អាចជំរុញមាសឡើង"
+        return "📈 មាសអាចឡើង"
     if bias == "down":
-        return "📉 អាចដាក់សម្ពាធមាសធ្លាក់"
-    return "⚖️ អាចរង្គោះរង្គើទាំងសងខាង"
+        return "📉 មាសអាចធ្លាក់"
+    return "⚖️ ប្រែប្រួលទាំងសងខាង"
 
 
 def build_single_news_message_html(item: dict, analysis: dict) -> str:
     level = analysis["ff_impact_level"]
-    badge = _impact_badge(level)
-    bias_text = _bias_label(analysis["gold_bias"])
-    title_kh = html.escape(analysis["title_kh"])
-    summary_kh = html.escape(analysis["summary_kh"])
-    gold_reason = html.escape(analysis["gold_reason_kh"])
-    rate_outlook = html.escape(analysis["rate_outlook_kh"])
-    assets_str = html.escape(" • ".join(analysis["affected_assets"]))
-    time_str = html.escape(now_cambodia_str())
-    source_name = html.escape(item.get("source") or "ប្រភពព័ត៌មាន")
+    top_line = f"{_short_impact_badge(level)} | {_short_bias_label(analysis['gold_bias'])}"
+    title_kh = html.escape(_short_text(analysis["title_kh"], 90))
 
+    if analysis.get("is_fallback"):
+        body_block = "• <i>ប្រព័ន្ធ AI កំពុងមមាញឹក — ចុចមើលព័ត៌មានលម្អិតលើ Website។</i>"
+    else:
+        main_point = (
+            analysis["key_points_kh"][0]
+            if analysis.get("key_points_kh")
+            else analysis.get("summary_kh", "")
+        )
+        short_main = html.escape(_short_text(main_point, 125))
+        short_rate = html.escape(_short_text(analysis.get("rate_outlook_kh", ""), 100))
+        lines = []
+        if short_main:
+            lines.append(f"• {short_main}")
+        if short_rate:
+            lines.append(f"• 🏦 អត្រាការប្រាក់៖ {short_rate}")
+        body_block = "\n".join(lines)
+
+    time_str = html.escape(now_cambodia_str())
+    source_name = html.escape(_clean_source_name(item.get("source") or ""))
     web_article_url = f"{WEBSITE_URL}?id={item['id']}"
     safe_web_url = html.escape(web_article_url, quote=True)
 
     return (
-        f"<b>{html.escape(badge)}</b>\n"
+        f"<b>{html.escape(top_line)}</b>\n"
         f"<b>📰 {title_kh}</b>\n\n"
-        f"{summary_kh}\n\n"
-        f"🪙 <b>ទិសដៅមាស (XAU/USD)៖</b> {html.escape(bias_text)}\n"
-        f"↳ {gold_reason}\n\n"
-        f"🎯 <b>ប៉ះពាល់៖</b> {assets_str}\n"
-        f"🏦 <b>អត្រាការប្រាក់៖</b> {rate_outlook}\n\n"
-        f"🕒 {time_str} | ប្រភព៖ {source_name}\n"
-        f'🔗 <a href="{safe_web_url}">អានវិភាគខ្មែរពេញលេញលើ Website</a>'
+        f"{body_block}\n\n"
+        f"🕒 {time_str} | {source_name}\n"
+        f'🔗 <a href="{safe_web_url}">អានវិភាគពេញលើ Website</a>'
     )
 
 
@@ -608,7 +653,7 @@ def _normalize_impact(raw_impact: str) -> str:
 def fetch_ff_calendar_events(url: str) -> list[dict]:
     if not url or not is_safe_http_url(url):
         return []
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/3.0)"}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; GoldNewsBot/3.1)"}
     try:
         resp = requests.get(url, headers=headers, timeout=20)
         resp.raise_for_status()
@@ -726,15 +771,15 @@ def explain_calendar_events_khmer(events: list[dict]) -> list[dict]:
                 ).strip(),
                 "if_higher_kh": str(
                     kh.get("if_higher_kh")
-                    or "ជាទូទៅបើតួលេខខ្លាំងជាងព្យាករណ៍ → អាចជួយ USD ឡើង និងដាក់សម្ពាធឱ្យមាសធ្លាក់ (ពិនិត្យប្រភេទទិន្នន័យដូចជា អត់ការងារធ្វើ គឺបញ្ច្រាស)។"
+                    or "បើតួលេខខ្លាំងជាងព្យាករណ៍ → អាចជួយ USD ឡើង និងដាក់សម្ពាធឱ្យមាសធ្លាក់។"
                 ).strip(),
                 "if_lower_kh": str(
                     kh.get("if_lower_kh")
-                    or "ជាទូទៅបើតួលេខខ្សោយជាងព្យាករណ៍ → អាចឱ្យ USD ចុះខ្សោយ និងជំរុញឱ្យមាសឡើង។"
+                    or "បើតួលេខខ្សោយជាងព្យាករណ៍ → អាចឱ្យ USD ចុះខ្សោយ និងជំរុញឱ្យមាសឡើង។"
                 ).strip(),
                 "rate_link_kh": str(
                     kh.get("rate_link_kh")
-                    or "ទិន្នន័យនេះជួយទីផ្សារវាយតម្លៃថា Fed អាចរក្សា ដំឡើង ឬកាត់បន្ថយអត្រាការប្រាក់នៅពេលបន្ទាប់។"
+                    or "ជួយទីផ្សារវាយតម្លៃទិសដៅអត្រាការប្រាក់ Fed នៅពេលបន្ទាប់។"
                 ).strip(),
             }
         )
@@ -822,7 +867,7 @@ def main() -> None:
                 "affected_assets": analysis["affected_assets"],
                 "key_points_kh": analysis["key_points_kh"],
                 "impact_note": analysis["gold_reason_kh"],
-                "source": item.get("source") or "ប្រភពព័ត៌មាន",
+                "source": _clean_source_name(item.get("source") or ""),
                 "link": item.get("link") or "",
                 "time_ict": post_time_str,
             }
