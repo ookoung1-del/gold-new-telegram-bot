@@ -167,6 +167,56 @@ def fetch_rss_news(urls: list[str], seen: set[str], max_items: int) -> list[dict
     return results
 
 
+def _extract_interaction_text(data: dict) -> str:
+    if not isinstance(data, dict):
+        return ""
+
+    # Standard Interactions API: {"outputs": [{"type": "text", "text": "..."}]}
+    outputs = data.get("outputs")
+    if isinstance(outputs, list):
+        parts = []
+        for out in outputs:
+            if not isinstance(out, dict):
+                continue
+            out_type = out.get("type")
+            text = out.get("text")
+            if isinstance(text, str) and text.strip() and out_type in (None, "text"):
+                parts.append(text.strip())
+            elif isinstance(out.get("content"), list):
+                for block in out["content"]:
+                    if (
+                        isinstance(block, dict)
+                        and block.get("type") in (None, "text")
+                        and isinstance(block.get("text"), str)
+                        and block["text"].strip()
+                    ):
+                        parts.append(block["text"].strip())
+        if parts:
+            return "\n".join(parts)
+
+    # Fallback: direct output_text field
+    output_text = data.get("output_text")
+    if isinstance(output_text, str) and output_text.strip():
+        return output_text.strip()
+
+    # Fallback: legacy generateContent shape
+    candidates = data.get("candidates")
+    if isinstance(candidates, list) and candidates:
+        cand_parts = candidates[0].get("content", {}).get("parts", [])
+        if isinstance(cand_parts, list):
+            texts = [
+                p["text"].strip()
+                for p in cand_parts
+                if isinstance(p, dict)
+                and isinstance(p.get("text"), str)
+                and p["text"].strip()
+            ]
+            if texts:
+                return "\n".join(texts)
+
+    return ""
+
+
 def summarize_with_gemini(items: list[dict]) -> str | None:
     if (
         not GEMINI_API_KEY
@@ -192,30 +242,41 @@ def summarize_with_gemini(items: list[dict]) -> str | None:
         f"ព័ត៌មាន៖\n{articles_text}"
     )
 
-    endpoint = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent"
-    )
+    # Matches Google AI Studio cURL quickstart (/v1beta/interactions)
+    endpoint = "https://generativelanguage.googleapis.com/v1beta/interactions"
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": GEMINI_API_KEY,
     }
     payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
+        "model": GEMINI_MODEL,
+        "input": prompt,
     }
 
     try:
-        resp = requests.post(endpoint, headers=headers, json=payload, timeout=30)
-        resp.raise_for_status()
+        resp = requests.post(endpoint, headers=headers, json=payload, timeout=45)
+        if not resp.ok:
+            print(
+                f"[កំហុស AI] HTTP {resp.status_code} ប្រើចំណងជើងដើមជំនួស៖ "
+                f"{resp.text[:300]}"
+            )
+            return None
+
         data = resp.json()
-        text = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text", "")
-            .strip()
-        )
-        return text or None
+        text = _extract_interaction_text(data)
+        if not text:
+            keys = list(data.keys()) if isinstance(data, dict) else type(data).__name__
+            out_types = []
+            if isinstance(data, dict) and isinstance(data.get("outputs"), list):
+                out_types = [
+                    o.get("type") for o in data["outputs"] if isinstance(o, dict)
+                ]
+            print(
+                f"[កំហុស AI] អត់ឃើញអត្ថបទក្នុងចម្លើយ "
+                f"(keys={keys}, output_types={out_types})"
+            )
+            return None
+        return text
     except Exception as err:
         print(f"[កំហុស AI] បកប្រែមិនបាន ប្រើចំណងជើងដើមជំនួស៖ {err}")
         return None
